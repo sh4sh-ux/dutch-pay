@@ -1994,8 +1994,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.79';
-const BUILD_TIME='2026-11-29 02:10';
+const APP_VERSION='v8.80';
+const BUILD_TIME='2026-11-29 05:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -4731,21 +4731,23 @@ function computeShares(ppl,its){
     if(it.payer&&P.includes(it.payer))payerSet[it.payer]=true;
     const override=it.rounderOverride;
     const lo=_lineOwnerInfo(it,P);
-    const alc=_alcoholInfo(it,mems);
+    // 품목별 담당자 배정분을 먼저 담당자에게 전액 적립하고, 남은 금액(remAmt)을 멤버끼리 분할 (v8.80)
+    let remAmt=amt;
     if(lo){
-      // 담당 지정 품목은 담당자가 전액, 나머지는 멤버 균등 (v8.79). 차액은 전역 반올림이 처리.
       Object.keys(lo.assign).forEach(pp=>{owesFloat[pp]=(owesFloat[pp]||0)+lo.assign[pp];details[pp]&&details[pp].push({name:it.name||'(이름 없음)',payer:it.payer,share:lo.assign[pp],extra:false});});
-      const rEach=lo.remainder/n;
-      mems.forEach(p=>{owesFloat[p]=(owesFloat[p]||0)+rEach;details[p]&&details[p].push({name:it.name||'(이름 없음)',payer:it.payer,share:rEach,extra:false});});
-    }else if(alc){
+      remAmt=lo.remainder;
+    }
+    // 남은 금액을 술제외/차액부담자/균등 중 하나로 분할. 술 합(A)은 담당 배정된 줄을 빼고 계산(이치방=담당, 나머지 술=음주자끼리) (v8.80).
+    const alc=_alcoholInfoFor(it,mems,remAmt,lo?lo.names:null);
+    if(alc){
       // 술값(A)은 음주자끼리, 나머지(base)는 전원이 나눈다. 차액은 전역 반올림이 처리(결제자 우선).
       const bEach=alc.base/n,aEach=alc.A/alc.drinkers.length;
       mems.forEach(p=>{const share=bEach+(alc.ndSet.has(p)?0:aEach);owesFloat[p]=(owesFloat[p]||0)+share;details[p]&&details[p].push({name:it.name||'(이름 없음)',payer:it.payer,share,extra:false});});
-    }else if(override&&mems.includes(override)){
-      const base=Math.floor(amt/n),rem=amt-base*n;
+    }else if(!lo&&override&&mems.includes(override)){
+      const base=Math.floor(remAmt/n),rem=remAmt-base*n;
       mems.forEach(p=>{const share=p===override?base+rem:base;owesFloat[p]=(owesFloat[p]||0)+share;details[p]&&details[p].push({name:it.name||'(이름 없음)',payer:it.payer,share,extra:p===override&&rem>0});});
     }else{
-      const exact=amt/n;
+      const exact=remAmt/n;
       mems.forEach(p=>{owesFloat[p]=(owesFloat[p]||0)+exact;details[p]&&details[p].push({name:it.name||'(이름 없음)',payer:it.payer,share:exact,extra:false});});
     }
   });
@@ -4777,20 +4779,21 @@ function calcTxns(paid,owes){
     const mems=it.members.length?it.members:[...people],n=mems.length;
     const override=it.rounderOverride;
     const lo=_lineOwnerInfo(it,people);
-    const alc=_alcoholInfo(it,mems);
+    // 담당 배정분을 담당자→결제자 전액, 남은 금액(remAmt)을 멤버끼리 분할(술 합은 배정줄 제외) (v8.80)
+    let remAmt=+it.amount;
     if(lo){
-      // 담당 지정 품목은 담당자→결제자 전액, 나머지는 멤버 균등 (v8.79)
       Object.keys(lo.assign).forEach(pp=>{if(pp!==it.payer&&people.includes(pp))dm[pp][it.payer]=(dm[pp][it.payer]||0)+lo.assign[pp];});
-      const rEach=lo.remainder/n;
-      mems.forEach(m=>{if(m!==it.payer&&people.includes(m))dm[m][it.payer]=(dm[m][it.payer]||0)+rEach;});
-    }else if(alc){
+      remAmt=lo.remainder;
+    }
+    const alc=_alcoholInfoFor(it,mems,remAmt,lo?lo.names:null);
+    if(alc){
       const bEach=alc.base/n,aEach=alc.A/alc.drinkers.length;
       mems.forEach(m=>{if(m!==it.payer&&people.includes(m)){const s=bEach+(alc.ndSet.has(m)?0:aEach);dm[m][it.payer]=(dm[m][it.payer]||0)+s;}});
-    }else if(override&&mems.includes(override)){
-      const base=Math.floor(+it.amount/n),rem=+it.amount-base*n;
+    }else if(!lo&&override&&mems.includes(override)){
+      const base=Math.floor(remAmt/n),rem=remAmt-base*n;
       mems.forEach(m=>{if(m!==it.payer&&people.includes(m)){const s=m===override?base+rem:base;dm[m][it.payer]=(dm[m][it.payer]||0)+s;}});
     }else{
-      const s=+it.amount/n;
+      const s=remAmt/n;
       mems.forEach(m=>{if(m!==it.payer&&people.includes(m))dm[m][it.payer]=(dm[m][it.payer]||0)+s;});
     }
   });
@@ -4927,9 +4930,13 @@ function _autoAlcohol(name){const s=String(name||'').toLowerCase().replace(/\s/g
 // 한 품목이 술인지: 수동 off면 제외, 수동 on이면 포함, 아니면 키워드 자동 판정
 function _isAlcoholLine(it,name){const nm=String(name||'').trim();const on=it.alcoholOn||[],off=it.alcoholOff||[];if(off.includes(nm))return false;if(on.includes(nm))return true;return _autoAlcohol(nm);}
 // 영수증 상세에서 술 품목 금액 합(증정·음수 제외)
-function _alcoholSubtotal(it){const lines=parseReceiptLines(it.receiptText||'');let s=0;lines.forEach(r=>{if(!_isAlcoholLine(it,r.name))return;if(/증정|gift/i.test(r.amount))return;const a=_receiptNum(r.amount);if(a!==null&&a>0)s+=a;});return s;}
+function _alcoholSubtotal(it){return _alcoholSubtotalExcl(it,null);}
+// 술 품목 합 — excl(품목별 담당자에 이미 배정돼 따로 부담되는 줄)은 빼고 계산 (v8.80)
+function _alcoholSubtotalExcl(it,excl){const ex=Array.isArray(excl)?new Set(excl.map(s=>String(s).trim())):null;const lines=parseReceiptLines(it.receiptText||'');let s=0;lines.forEach(r=>{const nm=(r.name||'').trim();if(ex&&ex.has(nm))return;if(!_isAlcoholLine(it,nm))return;if(/증정|gift/i.test(r.amount))return;const a=_receiptNum(r.amount);if(a!==null&&a>0)s+=a;});return s;}
 // 술 제외가 실제로 작동하는지: 술 합>0 && 멤버 중 비음주자 있음 && 음주자도 1명+ 일 때만 {A,base,drinkers,ndSet}, 아니면 null(정상 분할)
-function _alcoholInfo(it,mems){const nd=(it.noDrink||[]).filter(p=>mems.includes(p));if(!nd.length)return null;const drinkers=mems.filter(p=>!nd.includes(p));if(!drinkers.length)return null;const amt=+it.amount||0;if(amt<=0)return null;let A=_alcoholSubtotal(it);if(!(A>0))return null;A=Math.min(A,amt);return{A,base:amt-A,drinkers,ndSet:new Set(nd)};}
+function _alcoholInfo(it,mems){return _alcoholInfoFor(it,mems,+it.amount||0,null);}
+// 술 제외를 '나눌 총액(total)'·'제외 품목(excl)' 기준으로 — 품목별 담당자 배정분을 뺀 나머지에 적용하기 위함 (v8.80)
+function _alcoholInfoFor(it,mems,total,excl){const nd=(it.noDrink||[]).filter(p=>mems.includes(p));if(!nd.length)return null;const drinkers=mems.filter(p=>!nd.includes(p));if(!drinkers.length)return null;if(!(total>0))return null;let A=_alcoholSubtotalExcl(it,excl);if(!(A>0))return null;A=Math.min(A,total);return{A,base:total-A,drinkers,ndSet:new Set(nd)};}
 function _alcActive(it){if(!it)return false;const mems=it.members&&it.members.length?it.members:people;return !!_alcoholInfo(it,mems);}
 // 지출 내역 행에 표시할 '술 제외' 배지 (표시 전용)
 // 술 안 마시는(술값 제외) 참석자 목록 — 한턱(계산서 통째 제외)·비활성이면 빈 배열
@@ -4943,7 +4950,8 @@ function _alcoholEditorHtml(it){
   const lines=parseReceiptLines(it.receiptText||'');
   if(!lines.length)return'';
   const mems=it.members&&it.members.length?it.members:people;
-  const A=_alcoholSubtotal(it);
+  const _loE=_lineOwnerInfo(it,people);
+  const A=_alcoholSubtotalExcl(it,_loE?_loE.names:null);
   const nd=(it.noDrink||[]).filter(p=>mems.includes(p));
   const drinkers=mems.filter(p=>!nd.includes(p));
   const seen=new Set();
@@ -4978,15 +4986,15 @@ function _lineOwnerInfo(it,valid){
   const map=it&&it.lineOwner; if(!map)return null;
   const lines=parseReceiptLines(it.receiptText||''); if(!lines.length)return null;
   const V=valid||people;
-  const assign={}; let assignedTotal=0,any=false;
+  const assign={}; let assignedTotal=0,any=false; const names=[];
   lines.forEach(ln=>{const nm=(ln.name||'').trim();const who=map[nm];
     if(!who||!V.includes(who))return;
     if(/증정|gift/i.test(ln.amount))return;
     const a=_receiptNum(ln.amount); if(a===null||a<=0)return;
-    assign[who]=(assign[who]||0)+a; assignedTotal+=a; any=true;});
+    assign[who]=(assign[who]||0)+a; assignedTotal+=a; any=true; names.push(nm);});
   if(!any)return null;
   const amt=+it.amount||0;
-  return {assign,assignedTotal,remainder:amt-assignedTotal};
+  return {assign,assignedTotal,remainder:amt-assignedTotal,names};
 }
 function _loActive(it){return !!_lineOwnerInfo(it,people);}
 function _loAssignees(it){const lo=_lineOwnerInfo(it,people);return lo?Object.keys(lo.assign):[];}
