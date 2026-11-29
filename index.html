@@ -1994,8 +1994,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.80';
-const BUILD_TIME='2026-11-29 05:00';
+const APP_VERSION='v8.81';
+const BUILD_TIME='2026-11-29 05:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2536,7 +2536,13 @@ async function syncFromDropbox(){
         if(localChanged&&remoteChanged&&localHash!==remoteHash){
           conflicts.push({id:rg.id,local:lg,remote:rg,idx:li});
         }else if(remoteChanged){
-          mergedGroups[li]=rg;
+          // 보통 '리모트만 변경'이면 받아들이지만, 리모트가 로컬보다 '오래된' 버전이면(구버전·스테일 업로드가
+          // 품목별 담당자·술제외 같은 최근 필드를 떨군 경우) 받으면 데이터가 퇴행한다 → 로컬이 더 최신이면 유지.
+          // 다음 업로드가 리모트를 바로잡는다. 동률·시각 없음이면 기존대로 리모트. (v8.81)
+          const lt=Date.parse((lg&&(lg.updatedAt||lg.createdAt))||'')||0;
+          const rt=Date.parse((rg&&(rg.updatedAt||rg.createdAt))||'')||0;
+          if(rt<lt){/* 로컬이 더 최신 → 유지(스테일 리모트의 필드 퇴행 방지) */}
+          else mergedGroups[li]=rg;
         }
         // else: 로컬만 변경됐거나 동일 → 로컬 유지
       }
@@ -6299,6 +6305,7 @@ function _updateHSyncInfo(){
   let text='',color='';
   if(_hSyncState==='syncing'){text='↻ 동기화 중…';color='var(--label3)';}
   else if(_hSyncState==='delayed'){text='↻ 동기화가 지연되고 있어요…';color='var(--label3)';}
+  else if(_hSyncState==='retry'){text='↻ '+(_hSyncErrShort||'동기화 지연')+' · 곧 다시 시도';color='var(--label3)';}
   else if(_hSyncState==='error'){text='⚠ '+(_hSyncErrShort||'동기화 실패')+' · 다시 시도';color='var(--red)';}
   else{const last=localStorage.getItem(DBX_H_LASTSYNC);if(last){try{text='● '+_relativeSyncLabel(last);color='var(--green)';}catch(e2){}}}
   els.forEach(el=>{el.textContent=text;el.style.color=color;});
@@ -6660,8 +6667,20 @@ function hDbxDisconnect(){
   toast('Dropbox 연결 해제됨');
   if(_histDrawerOpen){_refreshHistDrawer();return;}}
 
-let _hSyncing=false,_hSyncState='',_hSyncDelayTimer=null,_hSyncErrShort='';
-function _syncErrShort(msg){msg=String(msg||'');if(/저장공간|507|insufficient|over_quota/i.test(msg))return '저장공간 가득';if(/요청.*제한|429/i.test(msg))return '요청 제한 · 잠시 후';if(/Failed to fetch|NetworkError|network|offline|load failed/i.test(msg))return '네트워크 오류';return '동기화 실패';}
+let _hSyncing=false,_hSyncState='',_hSyncDelayTimer=null,_hSyncErrShort='',_hSyncRetryTimer=null,_hSyncRetryCount=0;
+// 동기화 실패가 '일시적'(요청 제한 429·네트워크)이면 자동 재시도 대상 — 저장공간 가득·경로 오류는 사용자 조치가 필요해 제외 (v8.81)
+function _hSyncRetryable(msg){msg=String(msg||'');if(/저장공간|507|insufficient|over_quota|payment_required|코드 400|경로 오류/i.test(msg))return false;return true;}
+// 429는 2~3분, 네트워크는 30초를 기준으로 지수 백오프(최대 5분·5회). 사용자 동작으로 동기화가 다시 돌면 취소된다.
+function _scheduleHSyncRetry(msg){
+  if(_hSyncRetryCount>=5)return;
+  _hSyncRetryCount++;
+  const is429=/요청.*제한|429/i.test(String(msg||''));
+  const base=is429?150000:30000;
+  const delay=Math.min(300000,Math.round(base*Math.pow(1.6,_hSyncRetryCount-1)));
+  clearTimeout(_hSyncRetryTimer);
+  _hSyncRetryTimer=setTimeout(()=>{_hSyncRetryTimer=null;if(hDbxGetToken())hSyncDropbox();},delay);
+}
+function _syncErrShort(msg){msg=String(msg||'');if(/저장공간|507|insufficient|over_quota/i.test(msg))return '저장공간 가득';if(/요청.*제한|429/i.test(msg))return '요청 제한';if(/Failed to fetch|NetworkError|network|offline|load failed/i.test(msg))return '네트워크 오류';return '동기화 실패';}
 async function _syncFixedArchives(token){
   const requestTimeout=8000;
   const uploadTimeout=15000;
@@ -6714,6 +6733,7 @@ async function _syncFixedArchives(token){
 async function hSyncDropbox(uploadOnly=false){
   const token=hDbxGetToken();if(!token)return;
   if(_hSyncing)return;_hSyncing=true;_hSyncState='syncing';_updateHSyncInfo();
+  clearTimeout(_hSyncRetryTimer);_hSyncRetryTimer=null;  // 새 동기화가 돌면 대기 중이던 자동 재시도는 취소 (v8.81)
   clearTimeout(_hSyncDelayTimer);_hSyncDelayTimer=setTimeout(()=>{if(_hSyncing&&_hSyncState==='syncing'){_hSyncState='delayed';_updateHSyncInfo();}},6000);
   try{
     // 진짜 기록(history)을 먼저 — 다운로드·병합·업로드로 초록을 확보한다(v7.35).
@@ -6746,11 +6766,16 @@ async function hSyncDropbox(uploadOnly=false){
       throw new Error(msg);
     }
     localStorage.setItem(DBX_H_LASTSYNC,new Date().toISOString());
-    _hSyncState='';
+    _hSyncState='';_hSyncRetryCount=0;clearTimeout(_hSyncRetryTimer);_hSyncRetryTimer=null;  // 성공 → 재시도 카운트 리셋 (v8.81)
     if(_histDrawerOpen){_refreshHistDrawer();}
     // 잠금 원본 백업(교차기기 복원용)은 초록 확보 뒤 best-effort — 실패해도 동기화 상태에 영향 없음.
     try{await _syncFixedArchives(token);}catch(e){}
-  }catch(err){_hSyncState='error';_hSyncErrShort=_syncErrShort(err&&err.message);_updateHSyncInfo();toast('동기화 실패: '+err.message,{type:'error'});}
+  }catch(err){
+    const m=err&&err.message;_hSyncErrShort=_syncErrShort(m);
+    // 일시적 오류(429·네트워크)는 자동 재시도 예약 → 빨간 배너·토스트로 방해하지 않고 '곧 다시 시도'로 표시 (v8.81)
+    if(_hSyncRetryable(m)&&_hSyncRetryCount<5){_hSyncState='retry';_updateHSyncInfo();_scheduleHSyncRetry(m);}
+    else{_hSyncState='error';_updateHSyncInfo();toast('동기화 실패: '+m,{type:'error'});}
+  }
   finally{
     clearTimeout(_hSyncDelayTimer);_hSyncDelayTimer=null;
     _hSyncing=false;
