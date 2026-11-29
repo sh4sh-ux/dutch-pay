@@ -167,6 +167,7 @@ svg{display:block;flex-shrink:0;}
 .tab.on{background:var(--card);color:var(--label);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08);}
 .people-wrap{padding:0 0 14px;border-bottom:1px solid var(--sep);}
 .sec-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.sec-hint-drag{font-size:11px;font-weight:500;color:var(--label3);}
 .sec-label{font-size:12px;font-weight:600;color:var(--label2);}
 .clear-all-btn{font-size:11px;color:var(--red);border:none;background:transparent;font-weight:500;padding:0;cursor:pointer;}
 .pin-row{display:flex;gap:6px;margin-bottom:6px;}
@@ -194,7 +195,11 @@ svg{display:block;flex-shrink:0;}
 .toast-action{background:transparent;color:#5BB0FF;border:none;font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;font-family:inherit;white-space:nowrap;pointer-events:auto;}
 .toast.error{background:var(--red);}
 .toast.success{background:color-mix(in srgb,var(--green) 72%,transparent);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);}
-.pill{display:inline-flex;align-items:center;gap:3px;background:var(--fill);border:1px solid var(--sep);border-radius:20px;padding:4px 7px 4px 10px;font-size:12px;font-weight:500;white-space:nowrap;animation:pillIn .2s ease;cursor:pointer;user-select:none;}
+.pill{display:inline-flex;align-items:center;gap:3px;background:var(--fill);border:1px solid var(--sep);border-radius:20px;padding:4px 7px 4px 10px;font-size:12px;font-weight:500;white-space:nowrap;animation:pillIn .2s ease;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;}
+.pill:active{cursor:grabbing;}
+.pill.dragging{opacity:.9;box-shadow:0 4px 12px rgba(20,25,40,.18);position:relative;z-index:5;animation:none;}
+.pill.drop-left{box-shadow:inset 3px 0 0 var(--blue);}
+.pill.drop-right{box-shadow:inset -3px 0 0 var(--blue);}
 @keyframes pillIn{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
 .pill-x{border:none;background:none;color:var(--label3);padding:0;display:flex;align-items:center;}
 .items-scroll{flex:1;overflow-y:auto;padding:14px 0 0;}
@@ -225,14 +230,6 @@ svg{display:block;flex-shrink:0;}
 .item-row.dragging,.mob-item-row.dragging{opacity:.97;background:var(--card);box-shadow:0 6px 18px rgba(20,25,40,.16);border-radius:10px;position:relative;z-index:5;}
 .item-row.drop-before,.mob-item-row.drop-before{box-shadow:inset 0 2px 0 var(--blue);}
 .item-row.drop-after,.mob-item-row.drop-after{box-shadow:inset 0 -2px 0 var(--blue);}
-/* 참여자 순서 변경(드래그) 행 — reorder 모드일 때만, 표시 순서만 바꿈 (v8.77) */
-.pills.reordering,.mob-pills.reordering{flex-direction:column;flex-wrap:nowrap;gap:0;}
-.pperson-row{display:flex;align-items:center;gap:8px;padding:9px 10px;margin-bottom:5px;border:1px solid var(--sep);border-radius:10px;background:var(--card);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
-.pperson-row:active,.pperson-row.dragging{cursor:grabbing;}
-.pperson-row.dragging{opacity:.97;box-shadow:0 6px 18px rgba(20,25,40,.16);position:relative;z-index:5;}
-.pperson-row.drop-before{box-shadow:inset 0 2px 0 var(--blue);}
-.pperson-row.drop-after{box-shadow:inset 0 -2px 0 var(--blue);}
-.pperson-name{font-size:14px;font-weight:600;color:var(--label);}
 .item-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .item-meta{font-size:11px;color:var(--label3);margin-top:1px;}
 .item-amt{font-size:13px;font-weight:700;flex-shrink:0;font-variant-numeric:tabular-nums;}
@@ -1847,7 +1844,7 @@ svg{display:block;flex-shrink:0;}
       <div class="people-wrap">
         <div class="sec-label-row">
           <span class="sec-label">참여자</span>
-          <button type="button" class="ilist-reorder-btn" id="dPReorderBtn" onclick="togglePReorderMode()" hidden>⇅ 순서</button>
+          <span class="sec-hint-drag" id="dPDragHint" hidden>끌어서 순서 변경</span>
         </div>
         <div class="pin-row">
           <input id="dPInp" aria-label="참여자 이름" placeholder="홍길동, 홍길순, 아무개"/>
@@ -1987,8 +1984,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.77';
-const BUILD_TIME='2026-11-29 00:05';
+const APP_VERSION='v8.78';
+const BUILD_TIME='2026-11-29 00:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2844,7 +2841,7 @@ async function pullReceiptDbInbox(){
   }catch(e){}finally{_rbPulling=false;}
 }
 async function resetAllData(){if(!confirm('모든 그룹의 데이터를 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('전체 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}if(confirm('초기화 전 JSON 백업 파일을 다운로드할까요?'))exportData();const now=new Date().toISOString();groups.forEach(g=>{deletedGroups[g.id]=now;});const id=_newGroupId();groups=[{id,name:'모임명 또는 참여자',nameAuto:true,createdAt:now,data:_emptyGroupData()}];currentGroupId=id;loadGroupData(groups[0]);saveState();renderAll();toast('초기화됨',{type:'success'});}
-async function resetCurrentSettlement(){if(!confirm('이번 정산의 참여자·지출·입금 내역을 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('이번 정산 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}people=[];items=[];payments={};idc=0;selectedId=null;_reorderMode=false;_pReorderMode=false;closeSheet();settleDateStart=_todayYMD();settleDateEnd=null;saveState();renderAll();toast('이번 정산이 초기화됐어요',{type:'success'});}
+async function resetCurrentSettlement(){if(!confirm('이번 정산의 참여자·지출·입금 내역을 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('이번 정산 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}people=[];items=[];payments={};idc=0;selectedId=null;_reorderMode=false;closeSheet();settleDateStart=_todayYMD();settleDateEnd=null;saveState();renderAll();toast('이번 정산이 초기화됐어요',{type:'success'});}
 
 function updateMeetingDate(val){settleDateStart=val||_todayYMD();_dpUpdate('meetingDateDisp',settleDateStart);saveState();}
 function fmtDate(iso){if(!iso)return '';const[y,m,d]=iso.split('-');return `${y}.${m}.${d}`;}
@@ -4448,9 +4445,8 @@ function renderAll(skipSave=false){
   _updateMobFab();try{_refreshEditBanner();}catch(e){}if(!skipSave)saveState();
 }
 
-function _pillHtml(p){return `<span class="pill">${e(p)}<button class="pill-x" aria-label="${e(p)} 삭제" onclick="event.stopPropagation();removePerson(${ja(p)})">${svgX}</button></span>`;}
-function _personRowHtml(name,i){return `<div class="pperson-row" data-pidx="${i}"><span class="drag-handle" aria-label="끌어서 순서 변경">${svgDrag}</span><div class="pperson-name">${e(name)||'(이름 없음)'}</div></div>`;}
-function renderPills(){const el=document.getElementById('dPills');if(el){el.classList.toggle('reordering',_pReorderMode&&people.length>0);if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else if(_pReorderMode){el.innerHTML=people.map(_personRowHtml).join('');_bindPReorder(el);}else{el.innerHTML=people.map(_pillHtml).join('');}}_updatePReorderBtns();}
+function _pillHtml(p,i){return `<span class="pill" data-pidx="${i}">${e(p)}<button class="pill-x" aria-label="${e(p)} 삭제" onclick="event.stopPropagation();removePerson(${ja(p)})">${svgX}</button></span>`;}
+function renderPills(){const el=document.getElementById('dPills');if(el){if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else{el.innerHTML=people.map(_pillHtml).join('');_bindPillDrag(el);}}const h=document.getElementById('dPDragHint');if(h)h.hidden=people.length<2;}
 
 // ── 차수(지출) 순서 변경 모드 (C안: 순서 변경 모드 + 드래그 핸들). 표시 순서(items 배열)만 바꿈 — 계산 무관 ──
 let _reorderMode=false;
@@ -4531,36 +4527,56 @@ function _commitReorder(id,insert){
   if(changed)saveState();
 }
 
-// ── 참여자 순서 변경(드래그) — 표시 순서(people 배열)만 바꿈, 계산 무관 (v8.77) ──
-let _pReorderMode=false;
-function _updatePReorderBtns(){const b=document.getElementById('dPReorderBtn');if(b){const show=_pReorderMode||people.length>=2;b.hidden=!show;b.classList.toggle('on',_pReorderMode);b.textContent=_pReorderMode?'✓ 완료':'⇅ 순서';}}
-function togglePReorderMode(){
-  if(_ufTimer)_flushUpdateField();
-  if(!_pReorderMode&&people.length<2){toast('순서를 바꿀 참여자가 2명 이상일 때 사용할 수 있어요',{type:'info'});return;}
-  _pReorderMode=!_pReorderMode;
-  renderPills();renderMobileBody();
-  if(!_pReorderMode){saveState();toast('참여자 순서를 저장했어요',{type:'success',duration:1500});}
+// ── 참여자 pill 드래그 재정렬 — 모드 버튼 없이 바로 끌어서 순서 변경. 표시 전용·계산 무관 (v8.78) ──
+function _bindPillDrag(container){container.querySelectorAll('.pill[data-pidx]').forEach(pill=>{pill.addEventListener('pointerdown',ev=>_startPillDrag(container,pill,ev));});}
+function _pillInsertIndex(container,dragPill,px,py){
+  const others=[...container.querySelectorAll('.pill[data-pidx]')].filter(p=>p!==dragPill);
+  let k=0;
+  others.forEach(p=>{const rc=p.getBoundingClientRect();if(py>rc.bottom)k++;else if(py>=rc.top&&px>rc.left+rc.width/2)k++;});
+  return {insert:k,others};
 }
-function _bindPReorder(container){container.querySelectorAll('[data-pidx]').forEach(row=>{row.addEventListener('pointerdown',ev=>_startPersonDrag(container,row,ev));});}
-function _startPersonDrag(container,row,ev){
-  if(ev.button!==undefined&&ev.button>0)return;if(!row)return;ev.preventDefault();
-  const rows=[...container.querySelectorAll('[data-pidx]')];
-  const pidx=row.getAttribute('data-pidx');
-  const mids=rows.map(r=>{const rc=r.getBoundingClientRect();return rc.top+rc.height/2;});
-  const startY=ev.clientY;let insert=rows.indexOf(row);
-  row.classList.add('dragging');try{row.setPointerCapture(ev.pointerId);}catch(e){}
-  const move=e=>{row.style.transform=`translateY(${e.clientY-startY}px)`;let k=0;rows.forEach((r,i)=>{if(r===row)return;if(e.clientY>mids[i])k++;});insert=k;_showReorderIndicator(rows,row,insert);};
-  const end=()=>{row.removeEventListener('pointermove',move);row.removeEventListener('pointerup',end);row.removeEventListener('pointercancel',end);row.classList.remove('dragging');row.style.transform='';_clearReorderIndicator(rows);_commitPersonReorder(pidx,insert);};
-  row.addEventListener('pointermove',move);row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);
+function _showPillDrop(others,insert){
+  others.forEach(p=>p.classList.remove('drop-left','drop-right'));
+  if(!others.length)return;
+  if(insert>=others.length)others[others.length-1].classList.add('drop-right');
+  else others[insert].classList.add('drop-left');
+}
+function _startPillDrag(container,pill,ev){
+  if(ev.button!==undefined&&ev.button>0)return;
+  if(ev.target.closest('.pill-x'))return;   // 삭제(×) 버튼은 드래그 안 함
+  const pidx=pill.getAttribute('data-pidx');
+  const startX=ev.clientX,startY=ev.clientY;
+  let active=false,insert=-1,others=[];
+  try{pill.setPointerCapture(ev.pointerId);}catch(e){}
+  const move=e=>{
+    const dx=e.clientX-startX,dy=e.clientY-startY;
+    if(!active){if(Math.hypot(dx,dy)<5)return;active=true;pill.classList.add('dragging');}
+    e.preventDefault();
+    pill.style.transform=`translate(${dx}px,${dy}px)`;
+    const r=_pillInsertIndex(container,pill,e.clientX,e.clientY);insert=r.insert;others=r.others;
+    _showPillDrop(others,insert);
+  };
+  const end=()=>{
+    pill.removeEventListener('pointermove',move);
+    pill.removeEventListener('pointerup',end);
+    pill.removeEventListener('pointercancel',end);
+    pill.classList.remove('dragging');pill.style.transform='';
+    others.forEach(p=>p.classList.remove('drop-left','drop-right'));
+    if(active&&insert>=0)_commitPersonReorder(pidx,insert);
+  };
+  pill.addEventListener('pointermove',move);
+  pill.addEventListener('pointerup',end);
+  pill.addEventListener('pointercancel',end);
 }
 function _commitPersonReorder(pidx,insert){
   const from=parseInt(pidx,10);
-  if(isNaN(from)||from<0||from>=people.length){renderPills();renderMobileBody();return;}
+  if(isNaN(from)||from<0||from>=people.length)return;
   const arr=people.slice();const [moved]=arr.splice(from,1);
   const at=Math.max(0,Math.min(insert,arr.length));arr.splice(at,0,moved);
   const changed=arr.some((p,i)=>p!==people[i]);
-  people=arr;renderPills();renderMobileBody();
-  if(changed)saveState();
+  if(!changed){renderPills();renderMobileBody();return;}
+  people=arr;renderPills();renderMobileBody();saveState();
+  toast('참여자 순서를 바꿨어요',{type:'success',duration:1200});
 }
 function renderItemLists(){const el=document.getElementById('dItemRows');const list=getDisplayItems();if(!list.length){el.innerHTML=items.length?'<div class="ilist-results-empty">검색 결과가 없어요</div>':'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>';return;}el.innerHTML=list.map(it=>_itemRowHtml(it,'item','selectItem')).join('');if(_reorderMode)_bindReorder(el);_updateReorderBtns();}
 
@@ -4681,11 +4697,11 @@ function renderMobileBody(){
     el.innerHTML=html;return;
   }
   // input tab
-  let html=`<div class="mob-section" style="margin-bottom:12px;padding:12px 16px;">${_dpHtml(settleDateStart,"updateMeetingDate(this.value)")}</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">참여자</span>${people.length>=2?`<button type="button" class="ilist-reorder-btn${_pReorderMode?' on':''}" onclick="togglePReorderMode()">${_pReorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div class="mob-pin-wrap"><div class="mob-pin-row"><input id="mPInp" placeholder="홍길동, 홍길순, 아무개"/><button class="mob-add-btn" onclick="mFlush()">추가</button></div><div class="mob-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div></div>`;
-  if(people.length){html+=`<div class="mob-pills${_pReorderMode?' reordering':''}" id="mPills">${_pReorderMode?people.map(_personRowHtml).join(''):people.map(_pillHtml).join('')}</div>`;}else{html+=`<div class="mob-empty-pills">이름을 입력하세요</div>`;}
+  let html=`<div class="mob-section" style="margin-bottom:12px;padding:12px 16px;">${_dpHtml(settleDateStart,"updateMeetingDate(this.value)")}</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">참여자</span>${people.length>=2?`<span class="sec-hint-drag">끌어서 순서 변경</span>`:''}</div><div class="mob-pin-wrap"><div class="mob-pin-row"><input id="mPInp" placeholder="홍길동, 홍길순, 아무개"/><button class="mob-add-btn" onclick="mFlush()">추가</button></div><div class="mob-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div></div>`;
+  if(people.length){html+=`<div class="mob-pills" id="mPills">${people.map(_pillHtml).join('')}</div>`;}else{html+=`<div class="mob-empty-pills">이름을 입력하세요</div>`;}
   html+=`</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">지출</span>${items.length>=2?`<button type="button" class="ilist-reorder-btn${_reorderMode?' on':''}" onclick="toggleReorderMode()">${_reorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div id="mItemRows">${items.length?items.map(it=>`<div class="mob-item-row${it.id===selectedId?' sel':''}" onclick="selectItemMob(${it.id})"><div class="mob-item-dot"></div><div class="mob-item-info"><div class="mob-item-name">${e(it.name)||'(이름 없음)'}</div><div class="mob-item-meta">${e(it.payer)||'결제자 미정'} · ${it.members.length}명</div></div><div class="mob-item-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div></div>`).join(''):'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>'}</div><div class="mob-add-item-row" onclick="addItem()"><div class="mob-add-ic" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><span class="mob-add-txt">지출 추가</span></div><button class="mob-reset-btn" onclick="resetCurrentSettlement()">↺ 이번 정산 초기화</button></div>`;
   el.innerHTML=html;mSetupInput();updateTotals();_updateMobFab();
-  if(_pReorderMode){const mp=document.getElementById('mPills');if(mp)_bindPReorder(mp);}
+  {const mp=document.getElementById('mPills');if(mp)_bindPillDrag(mp);}
   if(_reorderMode)refreshMobItems();
 }
 
