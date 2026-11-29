@@ -324,6 +324,55 @@ suite('TC37: 참여자 순서 바꿔도 금액 불변 (v8.77 드래그 재정렬
   });
 });
 
+suite('TC38: 품목별 담당자 — 특정 메뉴를 한 사람 전담 (v8.79)', () => {
+  // 사용자 실데이터: 금별맥주 87,300원 중 기린이치방 생맥주 8,500원을 이종현에게만 전담.
+  // 멤버는 이정환·김영석·조상현·박정호(이종현 제외)지만, 담당자(이종현)는 참여자(people)이면 전담 가능.
+  const ppl = ['이정환','김영석','조상현','박정호','이종현'];
+  const it = {
+    name:'금별맥주', amount:87300, payer:'이정환',
+    members:['이정환','김영석','조상현','박정호'],
+    receiptText:'기린이치방 생맥주(360ml) | 1 | 8,500 | 8,500',
+    lineOwner:{'기린이치방 생맥주(360ml)':'이종현'}
+  };
+  setup(ppl, [it]);
+  const { owes } = shares();
+  test('담당자(이종현) = 전담 품목 금액 8,500', () => expect(owes['이종현']).toBe(8500));
+  test('나머지 78,800을 멤버 4명이 균등 = 각 19,700', () => {
+    ['이정환','김영석','조상현','박정호'].forEach(p => {
+      if (owes[p] !== 19700) throw new Error(`${p}: ${owes[p]}`);
+    });
+  });
+  test('분담액 합 = 총지출 87,300', () => {
+    expect(Object.values(owes).reduce((s,v)=>s+v,0)).toBe(87300);
+  });
+  test('수지 균형', () => assertBalanced());
+
+  // 담당자가 참여자가 아니면 무시 → 일반 균등 분배로 폴백
+  setup(['A','B','C'], [{
+    name:'메뉴', amount:30000, payer:'A',
+    receiptText:'치킨 | 1 | 10,000 | 10,000\n맥주 | 1 | 20,000 | 20,000',
+    lineOwner:{'맥주':'없는사람'}
+  }]);
+  const o2 = shares().owes;
+  test('담당자가 참여자 아니면 폴백(균등) = 각 10,000', () => {
+    ['A','B','C'].forEach(p => { if (o2[p] !== 10000) throw new Error(`${p}: ${o2[p]}`); });
+  });
+
+  // 끝자리 나눔 + 전역 반올림으로 합계 보존(담당 품목 1개, 나머지가 안 떨어지는 경우)
+  setup(['A','B','C'], [{
+    name:'회식', amount:40000, payer:'A',
+    receiptText:'소주 | 1 | 9,000 | 9,000\n안주 | 1 | 31,000 | 31,000',
+    lineOwner:{'소주':'B'}  // B 전담 9,000, 나머지 31,000/3 → 끝자리
+  }]);
+  const o3 = shares().owes;
+  test('담당 9,000 + 나머지 분배해도 합계 = 40,000', () => {
+    expect(Object.values(o3).reduce((s,v)=>s+v,0)).toBe(40000);
+  });
+  test('담당자 B는 전담분(9,000)을 반드시 포함(≥9,000)', () => {
+    if (o3['B'] < 9000) throw new Error('B owes '+o3['B']);
+  });
+});
+
 suite('TC5: 1인 정산', () => {
   setup(['혼자'], [{ name:'밥', amount:15000, payer:'혼자' }]);
   const { owes } = shares();
