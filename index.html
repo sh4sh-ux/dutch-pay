@@ -299,7 +299,7 @@ svg{display:block;flex-shrink:0;}
 .lo-sel.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));color:var(--blue);font-weight:700;}
 .lo-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:8px;padding:1px 6px;margin-left:4px;}
 .rc-lineowner{color:var(--blue);font-weight:600;font-size:11px;white-space:nowrap;}
-.rc-lineowner .lo-arrow{vertical-align:-1px;margin-right:2px;}
+.rc-lineowner .lo-arrow{display:inline-block;vertical-align:-1px;margin-right:2px;}
 /* 영수증 합계 실시간 표시 줄 (v6.98) — 항상 보이고, 금액과 다르면 '금액에 반영' 버튼 */
 .rcpt-sum-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fill);border-radius:var(--rs);font-size:12.5px;min-width:0;}
 .rcpt-sum-lbl{color:var(--label3);font-weight:600;flex-shrink:0;}
@@ -1995,8 +1995,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.84';
-const BUILD_TIME='2026-12-03 07:20';
+const APP_VERSION='v8.85';
+const BUILD_TIME='2026-12-03 08:05';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
