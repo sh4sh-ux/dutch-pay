@@ -1994,8 +1994,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.81';
-const BUILD_TIME='2026-11-29 05:40';
+const APP_VERSION='v8.82';
+const BUILD_TIME='2026-12-03 06:10';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -7178,13 +7178,13 @@ async function saveAllHistoryDetailsToDropbox(){
         for(let p=0;p<canvases.length;p++){
           const blob=await new Promise(r=>canvases[p].toBlob(r,'image/png'));if(!blob)throw new Error('이미지 생성 실패');
           const suffix=canvases.length>1?`_${String(p+1).padStart(2,'0')}`:'';
-          if(!await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob))throw new Error('Dropbox 업로드 실패');savedImages++;
+          if(!await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob))throw new Error(_dbxUploadErrMsg('Dropbox 업로드'));savedImages++;
         }
         savedRecords++;
       }catch(err){failed++;console.error('[bulk detail image]',rec.id,err);}
       await new Promise(r=>setTimeout(r,0));
     }
-    if(failed)toast(`${savedRecords}건 저장 완료 · ${failed}건 실패했어요. 기존 데이터는 그대로입니다.`,{type:'error',duration:6000});
+    if(failed){const hint=_dbxLastUploadStatus===429?' (Dropbox 요청 제한 — 2~3분 뒤 다시 시도)':_dbxLastUploadStatus===507?' (Dropbox 저장공간 가득)':'';toast(`${savedRecords}건 저장 완료 · ${failed}건 실패했어요${hint}. 기존 데이터는 그대로입니다.`,{type:'error',duration:6000});}
     else toast(`Dropbox 상세내역 폴더에 ${savedRecords}건 · 이미지 ${savedImages}장을 저장했어요 ✓`,{type:'success',duration:6000});
   }catch(err){console.error('[bulk detail image]',err);toast('전체 상세 이미지 저장에 실패했어요. 기존 데이터는 변경되지 않았습니다.',{type:'error',duration:6000});}
   finally{_bulkDetailBusy=false;_setBulkDetailProgress('전체 상세 저장',false);}
@@ -7282,11 +7282,18 @@ function generateFullDetailCanvases(rec){
   });
 }
 
+// Dropbox 업로드 실패 메시지 — 429(요청 제한)·507(저장공간)을 구체적으로 안내 (v8.82)
+function _dbxUploadErrMsg(prefix){
+  const s=_dbxLastUploadStatus,b=_dbxLastUploadBody||'';
+  if(s===507||/insufficient_space|over_quota|payment_required/i.test(b))return 'Dropbox 저장공간이 가득 찼어요 — dropbox.com에서 공간을 비운 뒤 다시 시도해주세요';
+  if(s===429)return 'Dropbox 요청이 잠시 제한됐어요 — 2~3분 뒤 다시 시도해주세요';
+  return (prefix||'Dropbox 업로드')+' 실패 (코드 '+(s||'?')+')';
+}
 async function saveFullDetailToDropbox(){
   if(_shareBusy)return;if(!hDbxGetToken()){toast('Dropbox가 연결되지 않았어요. ⋯ 메뉴에서 연결해주세요.',{type:'error'});return;}
   const rec=_currentSettleRec();if(!(rec.items||[]).some(it=>+it.amount!==0)){toast('저장할 상세내역이 없어요',{type:'error'});return;}_setShareBusy(true);
-  try{toast('전체 상세 이미지 만드는 중…',{duration:10000});const token=await _dbxEnsureFolder(hDbxGetToken(),dbxDetailDir());if(!token)throw new Error('상세내역 폴더 준비 실패');const canvases=generateFullDetailCanvases(rec),base=_buildDetailFilename(rec);let saved=0;for(let i=0;i<canvases.length;i++){const blob=await new Promise(r=>canvases[i].toBlob(r,'image/png'));if(!blob)throw new Error('이미지 생성 실패');const suffix=canvases.length>1?`_${String(i+1).padStart(2,'0')}`:'';const ok=await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob);if(!ok)throw new Error('Dropbox 업로드 실패');saved++;}toast(saved>1?`Dropbox 상세내역 폴더에 ${saved}장으로 나눠 저장했어요 ✓`:'Dropbox 상세내역 폴더에 저장했어요 ✓',{type:'success',duration:4200});}
-  catch(err){console.error('[detail image]',err);toast('상세 이미지 저장에 실패했어요. 기존 데이터는 변경되지 않았습니다.',{type:'error'});}finally{_setShareBusy(false);}
+  try{toast('전체 상세 이미지 만드는 중…',{duration:10000});const token=await _dbxEnsureFolder(hDbxGetToken(),dbxDetailDir());if(!token)throw new Error('상세내역 폴더 준비 실패');const canvases=generateFullDetailCanvases(rec),base=_buildDetailFilename(rec);let saved=0;for(let i=0;i<canvases.length;i++){const blob=await new Promise(r=>canvases[i].toBlob(r,'image/png'));if(!blob)throw new Error('이미지 생성 실패');const suffix=canvases.length>1?`_${String(i+1).padStart(2,'0')}`:'';const ok=await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob);if(!ok)throw new Error(_dbxUploadErrMsg('Dropbox 업로드'));saved++;}toast(saved>1?`Dropbox 상세내역 폴더에 ${saved}장으로 나눠 저장했어요 ✓`:'Dropbox 상세내역 폴더에 저장했어요 ✓',{type:'success',duration:4200});}
+  catch(err){console.error('[detail image]',err);const m=err&&err.message||'';toast(/^Dropbox/.test(m)?m:'상세 이미지 저장에 실패했어요. 기존 데이터는 변경되지 않았습니다.',{type:'error',duration:5000});}finally{_setShareBusy(false);}
 }
 
 async function shareSettleImage(){
@@ -7531,8 +7538,8 @@ async function saveHistRecDetailToDropbox(id){
   const rec=loadHistory().find(r=>r.id===id);if(!rec){toast('기록을 찾을 수 없어요',{type:'error'});return;}
   if(!(rec.items||[]).some(it=>+it.amount!==0)){toast('저장할 상세내역이 없어요',{type:'error'});return;}
   _setShareBusy(true);
-  try{toast('전체 상세 이미지 만드는 중…',{duration:10000});const token=await _dbxEnsureFolder(hDbxGetToken(),dbxDetailDir());if(!token)throw new Error('상세내역 폴더 준비 실패');const canvases=generateFullDetailCanvases(rec),base=_buildDetailFilename(rec);let saved=0;for(let i=0;i<canvases.length;i++){const blob=await new Promise(r=>canvases[i].toBlob(r,'image/png'));if(!blob)throw new Error('이미지 생성 실패');const suffix=canvases.length>1?`_${String(i+1).padStart(2,'0')}`:'';const ok=await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob);if(!ok)throw new Error('Dropbox 업로드 실패');saved++;}toast(saved>1?`Dropbox 상세내역 폴더에 ${saved}장으로 나눠 저장했어요 ✓`:'Dropbox 상세내역 폴더에 저장했어요 ✓',{type:'success',duration:4200});}
-  catch(err){console.error('[detail image]',err);toast('상세 이미지 저장에 실패했어요. 기존 데이터는 변경되지 않았습니다.',{type:'error'});}finally{_setShareBusy(false);}
+  try{toast('전체 상세 이미지 만드는 중…',{duration:10000});const token=await _dbxEnsureFolder(hDbxGetToken(),dbxDetailDir());if(!token)throw new Error('상세내역 폴더 준비 실패');const canvases=generateFullDetailCanvases(rec),base=_buildDetailFilename(rec);let saved=0;for(let i=0;i<canvases.length;i++){const blob=await new Promise(r=>canvases[i].toBlob(r,'image/png'));if(!blob)throw new Error('이미지 생성 실패');const suffix=canvases.length>1?`_${String(i+1).padStart(2,'0')}`:'';const ok=await _dbxUpload(token,`${dbxDetailDir()}/${base}${suffix}.png`,blob);if(!ok)throw new Error(_dbxUploadErrMsg('Dropbox 업로드'));saved++;}toast(saved>1?`Dropbox 상세내역 폴더에 ${saved}장으로 나눠 저장했어요 ✓`:'Dropbox 상세내역 폴더에 저장했어요 ✓',{type:'success',duration:4200});}
+  catch(err){console.error('[detail image]',err);const m=err&&err.message||'';toast(/^Dropbox/.test(m)?m:'상세 이미지 저장에 실패했어요. 기존 데이터는 변경되지 않았습니다.',{type:'error',duration:5000});}finally{_setShareBusy(false);}
 }
 async function viewHistoryImage(id){
   const rec=loadHistory().find(r=>r.id===id);if(!rec){toast('기록을 찾을 수 없어요',{type:'error'});return;}
