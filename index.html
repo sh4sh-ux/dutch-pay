@@ -1995,8 +1995,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.85';
-const BUILD_TIME='2026-12-03 08:28';
+const APP_VERSION='v8.86';
+const BUILD_TIME='2026-12-03 09:05';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2543,7 +2543,13 @@ async function syncFromDropbox(){
           const lt=Date.parse((lg&&(lg.updatedAt||lg.createdAt))||'')||0;
           const rt=Date.parse((rg&&(rg.updatedAt||rg.createdAt))||'')||0;
           if(rt<lt){/* 로컬이 더 최신 → 유지(스테일 리모트의 필드 퇴행 방지) */}
-          else mergedGroups[li]=rg;
+          else{
+            // 리모트가 더 최신이라 받아들이되, 품목별 담당자(lineOwner)·술제외(noDrink/alcoholOn/Off)·영수증은
+            // '둘 중 있는 쪽'을 보존한다 — 스테일하지만 '더 최신'인 리모트(다른 기기가 담당자 빠진 상태로
+            // 뭔가 편집해 updatedAt만 새로워진 경우)가 담당자를 통째로 떨구던 것 방지(기록 병합과 동일 취지, v8.86).
+            const _ld=(lg&&lg.data&&lg.data.items)||[],_rd=(rg&&rg.data&&rg.data.items)||[];
+            mergedGroups[li]={...rg,data:{...(rg.data||{}),items:_mergeHistoryReceiptDetails(_ld,_rd,{preserveUrl:true})}};
+          }
         }
         // else: 로컬만 변경됐거나 동일 → 로컬 유지
       }
