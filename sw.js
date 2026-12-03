@@ -1,4 +1,4 @@
-const CACHE_NAME = "dutch-pay-v8.83";
+const CACHE_NAME = "dutch-pay-v8.84";
 const STATIC_ASSETS = [
   "./category-icons-1.js",
   "./category-icons-2.js",

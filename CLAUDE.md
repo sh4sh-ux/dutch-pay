@@ -25,7 +25,9 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.83** (2026-12-03) — 작업 브랜치
+**v8.84** (2026-12-03) — 작업 브랜치
+
+> **[표시] 품목별 담당자 화살표를 '샤프트 없는 꽉찬 삼각형 머리'로(v8.84)**: 사용자 — v8.83의 `➤`/샤프트+삼각형을 반복 피드백 끝에 "가로직선 샤프트 없이 속이 꽉 찬 삼각형 머리만"으로 확정(참고 이미지=솔리드 삼각형). **신설 `svgLoArrow`**(HTML, 샤프트 제거·채운 삼각형만 `M2 1.3 L9 5 L2 8.7 Z`·currentColor=파랑 상속)를 `_receiptTableHtml` 마커(`${svgLoArrow}${이름}`)에 사용, `.rc-lineowner .lo-arrow{vertical-align:-1px;margin-right:2px}`. 상세 이미지 캔버스(`generateFullDetailCanvases`)도 샤프트 stroke 제거하고 **채운 삼각형만**(파랑) 그린 뒤 이름. 방향은 이름 쪽(오른쪽). 표시 전용·계산 불변, test **257 통과**. 헤드리스 PNG 실측(`기린이치방 생맥주(360ml) ▶ 이종현`).
 
 > **[버그·표시] 품목별 담당자가 상세 이미지에 안 나오던 것 + 기록 동기화 병합이 담당자를 떨구던 것 수정 + 담당자 표기를 꽉찬 화살표+이름으로(v8.83)**: 사용자 — "단일메뉴를 특정인에게 저장해도 제대로 저장이 안 되는 것 같아 / 상세내역 이미지에서 특정인 표기가 안 나와 / 화살표를 꽉찬 화살표로, 전담은 빼고 화살표와 이름만". **①상세 이미지 누락(확실한 갭)**: v8.79에서 담당자 표기를 HTML(`_receiptTableHtml`·`_lineOwnerBadge`)에만 넣고 **상세 이미지 캔버스(`generateFullDetailCanvases`)엔 안 넣었음** → 품목 행에 담당자 표기 0. **수정**: 캔버스 품목 행 그리기에 `it.lineOwner[품목명]` 있으면 품목명 뒤에 **`➤ 담당자`(파랑 #4355e8)** 그림(이름 길면 품목명 폭 축소해 수량열과 겹침 방지). **②기록 동기화가 담당자 유실**: `_mergeHistoryReceiptDetails`(`_computeHistoryMerge`·`_mergeHistoryDuplicate`가 호출)가 **receiptText/Url만 보존**하고 `lineOwner`·`noDrink`/`alcoholOn`/`alcoholOff`는 back-fill 안 해서, 스테일 리모트(해당 필드 빠진 구버전)가 savedAt LWW로 이기면 기록의 담당자·술제외가 사라짐(v8.81 그룹 버그와 동일 류, 기록 레코드판). **수정**: 병합이 이 필드들도 둘 중 있는 쪽 보존(`lineOwner:it.lineOwner||old.lineOwner`, 배열은 비어있지 않은 쪽). 헤드리스 재현(스테일 리모트가 더 최신이어도 lineOwner `{이치방:C}`·noDrink `[C]` 보존). **③표기 꽉찬 화살표+이름**(사용자): HTML `→이종현`→**`➤ 이종현`**(꽉찬 화살표), 캔버스 ` → 이종현 전담`→**` ➤ 이종현`**(전담 제거). HTML 가드 `people.includes(_lo)`→`_lo`(지정됐으면 항상 표시, 기록 맥락서 전역 people과 무관하게 robust). **표시·병합보존 전용·계산 불변**, test **257 통과**. 헤드리스 PNG 실측(`기린이치방 생맥주(360ml) ➤ 이종현` 파랑·꽉찬 화살표·전담 없음).
 
