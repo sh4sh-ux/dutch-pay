@@ -571,11 +571,17 @@ svg{display:block;flex-shrink:0;}
 .rc-receipt-tbl td.rc-neg{color:var(--red);}
 @media(max-width:780px){
 .rc-receipt-tbl{font-size:11px;}
-.rc-receipt-tbl col:nth-child(2){width:34px;}
-.rc-receipt-tbl col:nth-child(3){width:76px;}
-.rc-receipt-tbl col:nth-child(4){width:80px;}
+/* 모바일에선 수량·단가·금액 열을 줄여 품목명 열을 최대한 넓힌다 — 좁은 폰에서 '품목명 ▶ 담당자'가
+   두 줄로 쪼개지던 것 완화(품목명이 길면 담당자 마커가 다음 줄로 밀림). 금액은 6자리까지 들어감. (v8.90) */
+.rc-receipt-tbl col:nth-child(2){width:24px;}
+.rc-receipt-tbl col:nth-child(3){width:52px;}
+.rc-receipt-tbl col:nth-child(4){width:58px;}
+.rc-receipt-tbl tbody td{padding-left:8px;padding-right:6px;}
+.rc-receipt-tbl tbody td:first-child{padding-left:8px;}
+.rc-receipt-tbl tfoot td{padding-left:8px;padding-right:6px;}
+.rc-receipt-tbl tfoot td:first-child{padding-left:8px;}
 .rc-receipt-tbl thead th{padding:7px 6px 7px 4px;}
-.rc-receipt-tbl thead th:first-child{padding-left:6px;}
+.rc-receipt-tbl thead th:first-child{padding-left:8px;}
 .rc-receipt-tbl thead th:nth-child(2){width:34px;}
 .rc-receipt-tbl thead th:nth-child(3){width:76px;}
 .rc-receipt-tbl thead th:nth-child(4){width:80px;}
@@ -1995,8 +2001,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.89';
-const BUILD_TIME='2026-12-03 11:40';
+const APP_VERSION='v8.90';
+const BUILD_TIME='2026-12-03 12:15';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -5012,8 +5018,10 @@ function _lineOwnerInfo(it,valid){
   return {assign,assignedTotal,remainder:amt-assignedTotal,names};
 }
 function _loActive(it){return !!_lineOwnerInfo(it,people);}
-function _loAssignees(it){const lo=_lineOwnerInfo(it,people);return lo?Object.keys(lo.assign):[];}
-function _lineOwnerBadge(it){if(!it||it.isTreat)return'';const a=_loAssignees(it);return a.length?`<span class="lo-badge">🙋 ${e(a.join(', '))}</span>`:'';}
+function _loAssignees(it,valid){const lo=_lineOwnerInfo(it,valid||people);return lo?Object.keys(lo.assign):[];}
+// valid(참여자)를 넘기면 그 집합으로 담당자 판정 — 기록 카드는 '그 기록의 참여자(r.people)'를 넘겨야 함.
+// 안 넘기면 전역 live people. (기록 카드가 전역 people을 쓰면 기기마다 현재 그룹이 달라 배지가 사라졌음, v8.90)
+function _lineOwnerBadge(it,valid){if(!it||it.isTreat)return'';const a=_loAssignees(it,valid);return a.length?`<span class="lo-badge">🙋 ${e(a.join(', '))}</span>`:'';}
 function _lineOwnerEditorHtml(it){
   const lines=parseReceiptLines(it.receiptText||''); if(!lines.length)return'';
   const map=it.lineOwner||{}; const seen=new Set();
@@ -6150,7 +6158,7 @@ function _buildRecordCardHtml(r){
         const uid='hist_'+sid+'_'+(it.id||'');
         const mems=_orderedMemberList(it.members,it.watchers,r.people||[]).join(', ');
         const rowClick=it.receiptText?` onclick="toggleItemReceipt('${uid}',event)" style="cursor:pointer"`:'';const chev=it.receiptText?`<span class="rc-chev" data-rcpt-chev="${uid}"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`:'';
-        return `<div class="rc-item-row rc-3line"${rowClick}><span class="pay-ic">${getIconSvg(it)}</span><div class="rc-item-info"><div class="rc-item-name-row"><span class="rc-item-name">${e(it.name||'(이름 없음)')}</span><span class="rc-payer-pill">${e(it.payer||'결제자 미정')} 결제</span>${it.isTreat?'<span class="treat-badge">🎉 한턱</span>':''}${_alcBadge(it)}${_lineOwnerBadge(it)}</div><div class="rc-item-meta">${e(mems)}</div></div>${chev}<span class="rc-item-amt${+it.amount<0?' neg':''}">${fmt(+it.amount)}원</span></div>${_receiptTableHtml(it,uid,r.id)}`;
+        return `<div class="rc-item-row rc-3line"${rowClick}><span class="pay-ic">${getIconSvg(it)}</span><div class="rc-item-info"><div class="rc-item-name-row"><span class="rc-item-name">${e(it.name||'(이름 없음)')}</span><span class="rc-payer-pill">${e(it.payer||'결제자 미정')} 결제</span>${it.isTreat?'<span class="treat-badge">🎉 한턱</span>':''}${_alcBadge(it)}${_lineOwnerBadge(it,r.people)}</div><div class="rc-item-meta">${e(mems)}</div></div>${chev}<span class="rc-item-amt${+it.amount<0?' neg':''}">${fmt(+it.amount)}원</span></div>${_receiptTableHtml(it,uid,r.id)}`;
       }).join(''):'';
   const pmObj=r.payments||{};
   // 한턱 내역을 항상 먼저(있으면) 그린 뒤 입금 내역 — 상세내역 이미지와 동일 순서(지출→한턱→입금). 둘 다 있을 때 한턱이 누락되던 것 수정 (v8.61)
