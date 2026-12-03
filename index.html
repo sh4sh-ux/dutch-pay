@@ -1995,8 +1995,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.88';
-const BUILD_TIME='2026-12-03 11:05';
+const APP_VERSION='v8.89';
+const BUILD_TIME='2026-12-03 11:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -7276,7 +7276,7 @@ function generateFullDetailCanvases(rec){
         // 품목별 담당자 표기 — 품목명 뒤에 '→ ○○ 전담'(파랑) (v8.83)
         const _lo=(it.lineOwner||{})[(r.name||'').trim()];let _nameMax=330;if(_lo){font(14,600);_nameMax=Math.max(110,330-(ctx.measureText(_lo).width+22));font(17,400);}
         const _nm=truncateCanvasText(ctx,r.name,_nameMax);ctx.fillStyle=neg?'#d92d20':'#222';ctx.textAlign='left';ctx.fillText(_nm,44,y+31);
-        if(_lo){const _ax=44+ctx.measureText(_nm).width+8,_acy=y+25.5;/* 속이 꽉 찬 삼각형 머리만(샤프트 없음)·이름 모두 _acy 중심으로 세로중앙정렬(v8.84) */ctx.fillStyle='#4355e8';ctx.beginPath();ctx.moveTo(_ax,_acy-4.5);ctx.lineTo(_ax+8,_acy);ctx.lineTo(_ax,_acy+4.5);ctx.closePath();ctx.fill();font(14,600);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(_lo,_ax+8+6,_acy);ctx.textBaseline='alphabetic';font(17,400);}
+        if(_lo){const _m=ctx.measureText(_nm);const _ax=44+_m.width+8;/* 삼각형·이름을 품목명의 '실제 광학 중심'에 맞춤 — 품목명은 baseline y+31(알파벳)로 그리므로 그 글리프 박스 중심에 정렬(기하중심 y+25.5는 한글 글리프 중심과 어긋나 이름이 위로 떠 보였음, v8.88) */const _acy=(y+31)-(((_m.actualBoundingBoxAscent||11)-(_m.actualBoundingBoxDescent||0))/2);ctx.fillStyle='#4355e8';ctx.beginPath();ctx.moveTo(_ax,_acy-4.5);ctx.lineTo(_ax+8,_acy);ctx.lineTo(_ax,_acy+4.5);ctx.closePath();ctx.fill();font(14,600);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(_lo,_ax+8+6,_acy);ctx.textBaseline='alphabetic';font(17,400);}
         ctx.fillStyle='#222';ctx.textAlign='right';ctx.fillText(r.qty||'',440,y+31);ctx.fillStyle=neg?'#d92d20':'#222';ctx.fillText(_u!==null?fmt(_u):(r.unitPrice||''),560,y+31);font(17,600);ctx.fillText(_a!==null?fmt(_a):(r.amount||''),676,y+31);const _sumSep=last&&i===drawRows.length-1;ctx.strokeStyle=_sumSep?'#dedee3':'#ececf0';ctx.lineWidth=_sumSep?2:1;ctx.beginPath();ctx.moveTo(28,y+ROW);ctx.lineTo(692,y+ROW);ctx.stroke();font(17,400);y+=ROW;});/* 합계 위 구분선 2 (마지막 품목 행↔합계), 세부 행 사이 1 (공통규칙 v7.98) */
       if(last){ctx.fillStyle='#111';font(19,700);ctx.textAlign='left';ctx.fillText('합계',44,y+35);const badge=audit.status==='ok'?'✓ 계산 일치':audit.label;ctx.fillStyle=audit.status==='ok'?'#16843b':audit.status==='bad'?'#d92d20':'#777';font(15,700);ctx.fillText(badge,104,y+35);ctx.fillStyle='#111';font(20,700);ctx.textAlign='right';ctx.fillText(fmt(audit.total)+'원',676,y+35);y+=72;}else{ctx.fillStyle='#8e8e93';font(14,600);ctx.textAlign='right';ctx.fillText('다음 페이지에 계속',676,y+24);y+=36;}y+=22;
     }
