@@ -571,10 +571,10 @@ svg{display:block;flex-shrink:0;}
 .rc-receipt-tbl td.rc-neg{color:var(--red);}
 @media(max-width:780px){
 .rc-receipt-tbl{font-size:11px;}
-/* 모바일에선 수량·단가·금액 열을 줄여 품목명 열을 최대한 넓힌다 — 좁은 폰에서 '품목명 ▶ 담당자'가
-   두 줄로 쪼개지던 것 완화(품목명이 길면 담당자 마커가 다음 줄로 밀림). 금액은 6자리까지 들어감. (v8.90) */
-.rc-receipt-tbl col:nth-child(2){width:24px;}
-.rc-receipt-tbl col:nth-child(3){width:52px;}
+/* 모바일에선 단가·금액 열만 줄여 품목명 열을 넓힌다 — 좁은 폰에서 '품목명 ▶ 담당자' 쪼개짐 완화.
+   수량 열은 34px 유지(그보다 좁으면 '수량' 머리글이 수/량 두 줄로 쪼개짐 — v8.90 회귀). 금액은 6자리까지 들어감. (v8.91) */
+.rc-receipt-tbl col:nth-child(2){width:34px;}
+.rc-receipt-tbl col:nth-child(3){width:54px;}
 .rc-receipt-tbl col:nth-child(4){width:58px;}
 .rc-receipt-tbl tbody td{padding-left:8px;padding-right:6px;}
 .rc-receipt-tbl tbody td:first-child{padding-left:8px;}
@@ -2001,8 +2001,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.90';
-const BUILD_TIME='2026-12-03 12:15';
+const APP_VERSION='v8.91';
+const BUILD_TIME='2026-12-03 13:05';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
