@@ -276,7 +276,7 @@ svg{display:block;flex-shrink:0;}
 @media(prefers-color-scheme:dark){.treat-badge{color:#FB923C;}}
 :root[data-theme="dark"] .treat-badge{color:#FB923C;}
 :root[data-theme="light"] .treat-badge{color:#E8710A;}
-.alc-badge{font-size:10px;color:#C77700;font-weight:600;flex-shrink:0;white-space:nowrap;}
+.alc-badge{font-size:11px;color:#C77700;font-weight:600;flex-shrink:0;white-space:nowrap;}
 .alc-sec{background:var(--fill);border-radius:var(--rs);padding:12px 14px;}
 .alc-lines{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
 .alc-line{border:1px solid var(--sep2);border-radius:16px;padding:5px 11px;font-size:12.5px;font-family:inherit;cursor:pointer;background:var(--card);color:var(--label2);transition:all .12s;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -297,7 +297,7 @@ svg{display:block;flex-shrink:0;}
 .lo-amt{color:var(--label3);font-weight:600;font-variant-numeric:tabular-nums;}
 .lo-sel{flex-shrink:0;max-width:46%;border:1px solid var(--sep2);border-radius:9px;padding:6px 8px;font-size:12px;font-family:inherit;background:var(--card);color:var(--label2);}
 .lo-sel.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));color:var(--blue);font-weight:700;}
-.lo-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:8px;padding:1px 6px;margin-left:4px;}
+.lo-badge{font-size:11px;font-weight:600;color:var(--blue);flex-shrink:0;white-space:nowrap;}/* 🍺 제외 배지처럼 배경 없이 이모지+글자만, 크기 통일 11px (v8.92) */
 .rc-lineowner{color:var(--blue);font-weight:600;font-size:11px;white-space:nowrap;}
 .rc-lineowner .lo-arrow{display:inline-block;vertical-align:-1px;margin-right:2px;}
 /* 영수증 합계 실시간 표시 줄 (v6.98) — 항상 보이고, 금액과 다르면 '금액에 반영' 버튼 */
@@ -2001,8 +2001,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.91';
-const BUILD_TIME='2026-12-03 13:05';
+const APP_VERSION='v8.92';
+const BUILD_TIME='2026-12-04 09:30';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
