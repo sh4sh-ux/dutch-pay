@@ -297,6 +297,9 @@ svg{display:block;flex-shrink:0;}
 .lo-amt{color:var(--label3);font-weight:600;font-variant-numeric:tabular-nums;}
 .lo-sel{appearance:none;-webkit-appearance:none;-moz-appearance:none;flex-shrink:0;max-width:46%;border:1px solid var(--sep2);border-radius:9px;padding:6px 32px 6px 14px;font-size:12px;font-family:inherit;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8E99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--label2);}
 .lo-sel.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234355E8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--blue);font-weight:700;}
+/* 다크모드: --blue가 #7080F5라 하드코딩 파란 쉐브론(#4355E8)과 글자색이 어긋나 보이던 것 — 쉐브론도 #7080F5로 (v8.94) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lo-sel.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237080F5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");}}
+:root[data-theme="dark"] .lo-sel.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237080F5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");}
 .lo-badge{font-size:11px;font-weight:600;color:var(--blue);flex-shrink:0;white-space:nowrap;}/* 🍺 제외 배지처럼 배경 없이 이모지+글자만, 크기 통일 11px (v8.92) */
 .rc-lineowner{color:var(--blue);font-weight:600;font-size:11px;white-space:nowrap;}
 .rc-lineowner .lo-arrow{display:inline-block;vertical-align:-1px;margin-right:2px;}
@@ -2001,8 +2004,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.93';
-const BUILD_TIME='2026-12-05 09:30';
+const APP_VERSION='v8.94';
+const BUILD_TIME='2026-12-06 09:30';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
