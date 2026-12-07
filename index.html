@@ -2005,8 +2005,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.95';
-const BUILD_TIME='2026-12-07 22:10';
+const APP_VERSION='v8.96';
+const BUILD_TIME='2026-12-07 23:05';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -5766,6 +5766,15 @@ function _removeDelFp(record){try{if(!record)return;const fp=_histFingerprint(re
 function _mergeDelFps(remoteObj){try{const o=_loadDelFps();if(remoteObj&&typeof remoteObj==='object'){Object.keys(remoteObj).forEach(fp=>{const t=remoteObj[fp];if(!o[fp]||String(t)>String(o[fp]))o[fp]=t;});}_saveDelFpsObj(o);return o;}catch(e){return _loadDelFps();}}
 // 기록이 삭제시각보다 나중에 저장됐으면(재생성) 톰스톤보다 우선 — 삭제 대상 아님.
 function _fpDeleted(delFps,r){const fp=_histFingerprint(r),t=delFps&&delFps[fp];return t!==undefined&&(r.savedAt||'')<=String(t);}
+// 입금(payments) 병합 — 동기화가 '입금 빠진 더 최신 기록'으로 통째 덮어 입금이 사라지던 것 방지 (v8.96, v8.86 교훈의 payments판).
+// 항목별 영수증·담당자처럼 payments도 '실제 입금이 있는 쪽'을 보존: 키별로 newer가 의미있으면 newer, 아니면 의미있는 older,
+// 둘 다 비면 newer(||older). 양쪽 다 실제 입금이면 newer 우선(LWW) — 입금 편집 전파는 유지하되 빈 값이 지우지는 못하게.
+function _pmMeaningful(p){return !!(p&&(p.done||p.waived||p.shortWaived||(p.amount!=null&&p.amount!=='')||p.timestamp||p.account||p.memo));}
+function _mergeHistoryPayments(oldPm,newPm){
+  const o=(oldPm&&typeof oldPm==='object')?oldPm:{},n=(newPm&&typeof newPm==='object')?newPm:{},out={};
+  new Set([...Object.keys(o),...Object.keys(n)]).forEach(k=>{const a=o[k],b=n[k];out[k]=_pmMeaningful(b)?b:(_pmMeaningful(a)?a:(b||a));});
+  return out;
+}
 // remote·local 기록을 병합한다. id 톰스톤 또는 내용-지문 톰스톤(삭제시각 이후 재저장분 제외)에
 // 걸리면 버리고, 잠긴(fixed) 기록은 보호한다. 살아남은 최신 재생성분의 지문 톰스톤은 해제한다.
 // (hSyncDropbox 와 테스트가 같은 로직을 쓰도록 분리 — v7.64)
@@ -5779,7 +5788,7 @@ function _computeHistoryMerge(remoteRecs,local,delIds,delFps){
     // 최신본(savedAt)을 쓰되, 영수증 참조(receiptUrl)·상세는 둘 중 있는 쪽을 보존한다 —
     // LWW 통째 교체가 사진 링크를 지워 영수증이 사라지던 문제 방지 (v7.85)
     const newer=(r.savedAt||'')>(ex.savedAt||'')?r:ex,older=newer===r?ex:r;
-    map.set(r.id,{...newer,items:_mergeHistoryReceiptDetails(older.items,newer.items,{preserveUrl:true})});
+    map.set(r.id,{...newer,items:_mergeHistoryReceiptDetails(older.items,newer.items,{preserveUrl:true}),payments:_mergeHistoryPayments(older.payments,newer.payments)});
   });
   const merged=Array.from(map.values()).sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
   let fpChanged=false;
@@ -5793,7 +5802,7 @@ function _mergeHistoryDuplicate(a,b){
   const aFixed=_isHistoryFixed(a?.id),bFixed=_isHistoryFixed(b?.id);
   const winner=aFixed&&!bFixed?a:bFixed&&!aFixed?b:((b?.savedAt||'')>(a?.savedAt||'')?b:a);
   const loser=winner===a?b:a;
-  return{...loser,...winner,id:winner.id,sourceGroupId:winner.sourceGroupId||loser.sourceGroupId||'',items:_mergeHistoryReceiptDetails(loser.items,winner.items),payments:{...(loser.payments||{}),...(winner.payments||{})}};
+  return{...loser,...winner,id:winner.id,sourceGroupId:winner.sourceGroupId||loser.sourceGroupId||'',items:_mergeHistoryReceiptDetails(loser.items,winner.items),payments:_mergeHistoryPayments(loser.payments,winner.payments)};
 }
 function _dedupHistoryDetailed(arr){
   const out=[],removedIds=[],removedRecords=[],keptIds=[];
