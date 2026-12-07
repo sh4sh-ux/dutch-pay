@@ -1703,6 +1703,36 @@ suite('TC29: 동기화 병합이 영수증 참조(receiptUrl)를 안 지운다 [
   });
 });
 
+suite('TC40: 동기화 병합이 입금(payments)을 안 지운다 [v8.96]', () => {
+  const M=(remote,local)=>APP._computeHistoryMerge(remote,local,new Set(),{});
+  const rec=(id,savedAt,pm)=>({id,savedAt,dateStart:'2026-12-04',people:['이영환','조상현'],
+    items:[{id:1,name:'늘푸른',amount:1003000,payer:'조상현',members:['이영환','조상현']}],payments:pm});
+  const pay={'이영환|조상현':{done:true,amount:502000,account:'우리은행',timestamp:'2026-12-07T14:32'}};
+  test('최신본에 입금 없고 과거본에 있으면 → 최신본 쓰되 입금 보존', () => {
+    const m=M([rec('a','2026-12-06T10:00:00Z',pay)],[rec('a','2026-12-07T09:00:00Z',{})]);
+    const r=m.find(x=>x.id==='a');
+    expect(r.savedAt).toBe('2026-12-07T09:00:00Z');                 // 최신본 채택
+    expect(r.payments['이영환|조상현'].done).toBe(true);            // 입금은 보존
+    expect(r.payments['이영환|조상현'].amount).toBe(502000);
+  });
+  test('최신본에 입금 있으면 그대로 유지(편집 전파)', () => {
+    const newer={'이영환|조상현':{done:true,amount:501500}};
+    const m=M([rec('b','2026-12-07T10:00:00Z',newer)],[rec('b','2026-12-05T10:00:00Z',pay)]);
+    expect(m.find(x=>x.id==='b').payments['이영환|조상현'].amount).toBe(501500);  // 최신 입금 우선
+  });
+  test('빈 입금 엔트리(done:false)가 실제 입금을 덮지 않음', () => {
+    const empty={'이영환|조상현':{done:false,amount:null}};
+    const m=M([rec('c','2026-12-06T10:00:00Z',pay)],[rec('c','2026-12-07T09:00:00Z',empty)]);
+    expect(m.find(x=>x.id==='c').payments['이영환|조상현'].done).toBe(true);  // 의미있는 쪽 보존
+  });
+  test('_mergeHistoryDuplicate도 입금 보존(다른 id·같은 내용)', () => {
+    const a={id:'d1',savedAt:'2026-12-06T10:00:00Z',dateStart:'2026-12-04',people:['이영환','조상현'],items:[{name:'늘푸른',amount:1003000,payer:'조상현',members:['이영환','조상현']}],payments:pay};
+    const b={id:'d2',savedAt:'2026-12-07T09:00:00Z',dateStart:'2026-12-04',people:['이영환','조상현'],items:[{name:'늘푸른',amount:1003000,payer:'조상현',members:['이영환','조상현']}],payments:{}};
+    const m=APP._mergeHistoryDuplicate(a,b);  // b가 winner(최신·입금없음)
+    expect(m.payments['이영환|조상현'].amount).toBe(502000);  // 입금 보존
+  });
+});
+
 suite('TC34: 검색 요약 쓴금액 3버킷 _histSpendBreakdown [v8.53]', () => {
   const B=(recs,search)=>APP._histSpendBreakdown(recs,'조상현',search);
   // 사용자 예시: 11,000 결제, 친구 몫 6,000이나 내가 1,000 퉁 → 친구 실부담 5,000 / 나 6,000
