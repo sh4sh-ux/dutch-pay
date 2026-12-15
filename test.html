@@ -1191,11 +1191,11 @@ suite('TC25: 퉁(waived) — 완전 중립 집계 [v7.06]', () => {
     if(!html.includes('🤝 퉁'))throw new Error('🤝 퉁 누락');
     if(html.includes('✓'))throw new Error('퉁에 체크가 들어감');
   });
-  test('퉁 토글 함수 존재(이번 정산·전체기록·드로어)', () => {
-    ['pmToggleWaive','histPmToggleWaive','rcTxnToggleWaive'].forEach(n=>{if(typeof APP[n]!=='function')throw new Error(n+' 없음');});
+  test('퉁 토글 함수 존재(이번 정산·드로어)', () => {
+    ['pmToggleWaive','rcTxnToggleWaive'].forEach(n=>{if(typeof APP[n]!=='function')throw new Error(n+' 없음');});
   });
   test('입금완료 토글은 퉁 해제(상호배타)', () => {
-    ['pmToggleDone','histPmToggleDone','rcTxnToggleDone'].forEach(n=>{if(!APP[n].toString().includes('waived'))throw new Error(n+' 퉁 해제 누락');});
+    ['pmToggleDone','rcTxnToggleDone'].forEach(n=>{if(!APP[n].toString().includes('waived'))throw new Error(n+' 퉁 해제 누락');});
   });
   test('집계 함수가 _pmEff(완전 중립)를 사용', () => {
     ['_paySummaryBodyHtml','_pmMonthlyHtml'].forEach(n=>{if(!APP[n].toString().includes('_pmEff'))throw new Error(n+' _pmEff 미사용');});
@@ -1249,9 +1249,6 @@ suite('TC22d: 같은 정산(지문 동일) 중복 정리 [v6.66]', () => {
     if(rc.includes('pm-close-btn'))throw new Error('rc-txn 입금 패널에 저장 버튼이 남아 있음');
     // 저장 버튼 제거 후, 행 재탭으로 닫을 때도 디바운스 대기 중인 잠긴 기록 재봉인을 flush해야 유실 없음
     if(!rc.includes('_flushResealPayments'))throw new Error('rc-txn 재탭 닫기 flush 누락');
-    const hp=APP.toggleHistRecordPanel.toString();
-    if(hp.includes('pm-close-btn'))throw new Error('histPm 입금 패널에 저장 버튼이 남아 있음');
-    if(!hp.includes('_flushResealPayments'))throw new Error('histPm 재탭 닫기 flush 누락');
   });
 });
 
