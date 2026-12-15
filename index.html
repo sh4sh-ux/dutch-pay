@@ -2018,8 +2018,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.100';
-const BUILD_TIME='2026-12-15 16:45';
+const APP_VERSION='v8.101';
+const BUILD_TIME='2026-12-15 17:20';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -4890,10 +4890,14 @@ function renderSettleView(eyeId,titleId,subId,bodyId){
   body.innerHTML=dateRow+hero+txnSection+paySection+noticeHtml+shareBtn;
 }
 
-function _pmAcctHtml(key,cur){const ps=['케이뱅크','카카오페이','토스뱅크','우리은행','현금'];if(cur&&!ps.includes(cur))return`<input class="pay-inp" type="text" placeholder="계좌" value="${ea(cur)}" oninput="pmUpdate('${jsa(key)}','account',this.value)"/>`;return`<select class="pay-sel" onchange="if(this.value==='__custom__'){_pmAcctCustom('${jsa(key)}',this)}else pmUpdate('${jsa(key)}','account',this.value)"><option value="">선택</option>${ps.map(p=>`<option value="${ea(p)}"${cur===p?' selected':''}>${p}</option>`).join('')}<option value="__custom__">직접 입력...</option></select>`;}
-function _pmAcctCustom(key,el){const i=document.createElement('input');i.className='pay-inp';i.type='text';i.placeholder='계좌 직접 입력';i.oninput=()=>pmUpdate(key,'account',i.value);el.replaceWith(i);i.focus();}
-function _rcAcctHtml(recId,txnKey,cur){const ps=['케이뱅크','카카오페이','토스뱅크','우리은행','현금'];if(cur&&!ps.includes(cur))return`<input class="pay-inp" type="text" placeholder="계좌" value="${ea(cur)}" oninput="rcTxnUpdate('${jsa(recId)}','${jsa(txnKey)}','account',this.value)"/>`;return`<select class="pay-sel" onchange="if(this.value==='__custom__'){_rcAcctCustom('${jsa(recId)}','${jsa(txnKey)}',this)}else rcTxnUpdate('${jsa(recId)}','${jsa(txnKey)}','account',this.value)"><option value="">선택</option>${ps.map(p=>`<option value="${ea(p)}"${cur===p?' selected':''}>${p}</option>`).join('')}<option value="__custom__">직접 입력...</option></select>`;}
-function _rcAcctCustom(recId,txnKey,el){const i=document.createElement('input');i.className='pay-inp';i.type='text';i.placeholder='계좌 직접 입력';i.oninput=()=>rcTxnUpdate(recId,txnKey,'account',i.value);el.replaceWith(i);i.focus();}
+// 계좌 입력 — 라이브(pm)·기록(rc) 공용 (v8.101: 은행 목록·셀렉트 HTML·커스텀 입력을 한 벌로. 출력은 기존과 동일)
+const _ACCT_PRESETS=['케이뱅크','카카오페이','토스뱅크','우리은행','현금'];
+function _acctHtml(cur,updCall,customCall){if(cur&&!_ACCT_PRESETS.includes(cur))return`<input class="pay-inp" type="text" placeholder="계좌" value="${ea(cur)}" oninput="${updCall('this.value')}"/>`;return`<select class="pay-sel" onchange="if(this.value==='__custom__'){${customCall}}else ${updCall('this.value')}"><option value="">선택</option>${_ACCT_PRESETS.map(p=>`<option value="${ea(p)}"${cur===p?' selected':''}>${p}</option>`).join('')}<option value="__custom__">직접 입력...</option></select>`;}
+function _acctCustom(el,onInput){const i=document.createElement('input');i.className='pay-inp';i.type='text';i.placeholder='계좌 직접 입력';i.oninput=()=>onInput(i.value);el.replaceWith(i);i.focus();}
+function _pmAcctHtml(key,cur){return _acctHtml(cur,v=>`pmUpdate('${jsa(key)}','account',${v})`,`_pmAcctCustom('${jsa(key)}',this)`);}
+function _pmAcctCustom(key,el){_acctCustom(el,v=>pmUpdate(key,'account',v));}
+function _rcAcctHtml(recId,txnKey,cur){return _acctHtml(cur,v=>`rcTxnUpdate('${jsa(recId)}','${jsa(txnKey)}','account',${v})`,`_rcAcctCustom('${jsa(recId)}','${jsa(txnKey)}',this)`);}
+function _rcAcctCustom(recId,txnKey,el){_acctCustom(el,v=>rcTxnUpdate(recId,txnKey,'account',v));}
 function parseReceiptLines(text){if(!text)return[];return text.split('\n').map(l=>l.trim()).filter(l=>l&&!/^품목/.test(l)).map(l=>{const p=l.split('|').map(s=>s.trim());return{name:p[0]||'',qty:p[1]||'',unitPrice:p[2]||'',amount:p[3]||''};}).filter(r=>r.name);}
 function _receiptNum(v){const s=String(v??'').replace(/,/g,'').replace(/원/g,'').trim();if(!s)return null;const n=Number(s);return Number.isFinite(n)?n:null;}
 // ── 술 품목 제외 (v6.86) — 안 마시는 사람은 술값에서 빠진다 ──
