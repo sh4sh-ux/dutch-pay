@@ -494,7 +494,14 @@ svg{display:block;flex-shrink:0;}
 .pay-summary-val.neg{color:var(--red);}
 .pay-unpaid-row{flex-direction:column;align-items:flex-start;gap:5px;padding-bottom:12px;}
 .pay-unpaid-chips{display:flex;flex-wrap:wrap;gap:4px;}
-.pay-unpaid-chip{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:500;padding:2px 7px;border-radius:100px;}
+.pay-unpaid-chip{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:500;padding:2px 7px;border-radius:100px;border:none;font-family:inherit;}
+.pay-unpaid-chip.tap{cursor:pointer;}
+.pay-unpaid-chip.tap:active{transform:scale(.95);}
+/* 미입금만 필터 — 완료(resolved) 행 접기 + 비었을 때 안내 (v8.104). :has() iOS 15.4+ 지원 */
+.pm-card.unpaid-only .txn-item[data-resolved="1"]{display:none;}
+.pm-unpaid-empty{display:none;padding:18px 4px;text-align:center;font-size:13px;color:var(--green);font-weight:600;}
+.pm-card.unpaid-only:not(:has(.txn-item[data-resolved="0"])) .pm-unpaid-empty{display:block;}
+.txn-item.pm-flash{animation:pmFlash 1.6s ease-out;}
 .pm-seg-row{display:flex;gap:0;background:var(--fill);border:1px solid var(--sep);border-radius:9px;padding:3px;margin:14px 0 18px;}
 .pm-seg{flex:1;text-align:center;padding:6px 0;font-size:13px;font-weight:500;color:var(--label2);border:none;background:none;border-radius:7px;cursor:pointer;font-family:inherit;transition:all .15s;}
 .pm-seg.on{background:var(--card);color:var(--label);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.16);}
@@ -2045,8 +2052,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.103';
-const BUILD_TIME='2026-12-21 11:10';
+const APP_VERSION='v8.104';
+const BUILD_TIME='2026-12-21 11:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -4008,6 +4015,7 @@ function _patchPmRow(key){
   const isGreen=!waived&&pm.done&&(shortWaived||diff===null||diff>=0);
   const isRed=!waived&&!shortWaived&&diff!==null&&diff<0;
   row.classList.toggle('pm-done',isGreen);row.classList.toggle('pm-diff',isRed);row.classList.toggle('pm-waived',waived);
+  item.dataset.resolved=(waived||pm.done)?'1':'0';// 미입금만 필터용 — 요약 미수 판정(_pmEff.resolved=waived||done)과 일치 (v8.104)
   const ic=row.querySelector('.txn-status-ic');
   if(ic){ic.className='txn-status-ic'+(isGreen?' done':isRed?' diff':waived?' waived':'');ic.innerHTML=(pm.done||waived)?svgPayCheck:'';}
   const right=row.querySelector('.txn-right');
@@ -4026,6 +4034,11 @@ function _patchSummary(){
     try{const txns=JSON.parse(el.dataset.txns||'[]');el.innerHTML=_paySummaryBodyHtml(txns);}catch(e){}
   });
 }
+// 전체/미입금만 토글 (v8.104) — 재렌더 없이 제자리 클래스 토글(열린 패널·포커스 보존). 완료 행은 CSS로 접힘
+let _pmUnpaidOnly=false;
+function _pmSetUnpaidOnly(on){_pmUnpaidOnly=!!on;document.querySelectorAll('.pm-card').forEach(c=>c.classList.toggle('unpaid-only',_pmUnpaidOnly));document.querySelectorAll('.pm-unpaid-seg').forEach(r=>{const b=r.querySelectorAll('.pm-seg');if(b[0])b[0].classList.toggle('on',!_pmUnpaidOnly);if(b[1])b[1].classList.toggle('on',_pmUnpaidOnly);});}
+// 미입금 칩 탭 → 그 사람 입금 행 열고 스크롤+강조 (v8.104)
+function _pmJumpTo(key){const item=document.querySelector(`.txn-item[data-pm-key="${CSS.escape(key)}"]`);if(!item)return;if(!item.querySelector('.pay-panel'))togglePaymentPanel(key);item.scrollIntoView({behavior:'smooth',block:'center'});item.classList.remove('pm-flash');void item.offsetWidth;item.classList.add('pm-flash');setTimeout(()=>item.classList.remove('pm-flash'),1600);}
 
 function _groupTxnsByRecipient(txns,ownerName){
   const groups=new Map();
@@ -4065,7 +4078,7 @@ function _txnRowsOwnerHtml(txns){
     const amtCls='txn-amt'+(isGreen?' done-clr':isRed?' neg-clr':'');
     const d=_paymentDisplay(pm,t.amt);const metaParts=waived?['🤝 퉁']:(pm.done?[d.status,...d.meta]:[]);
     const sdiffHtml=(!waived&&!shortWaived&&diff!==null&&diff!==0)?`<div class="txn-sdiff ${diff>0?'pos':'neg'}">${diff>0?'+':''}${fmt(diff)}원</div>`:'<div class="txn-sdiff"></div>';
-    return `<div class="txn-item" data-pm-key="${ea(key)}"><div class="${rowCls}" onclick="togglePaymentPanel('${jsa(key)}')"><div class="${icCls}">${(pm.done||waived)?svgPayCheck:''}</div><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><div class="txn-right"><div class="${amtCls}">${fmt(t.amt)}원</div><div class="txn-pmeta">${e(metaParts.join(' · '))}</div>${sdiffHtml}</div><span class="txn-chev">▼</span></div></div>`;
+    return `<div class="txn-item" data-pm-key="${ea(key)}" data-resolved="${(waived||pm.done)?1:0}"><div class="${rowCls}" onclick="togglePaymentPanel('${jsa(key)}')"><div class="${icCls}">${(pm.done||waived)?svgPayCheck:''}</div><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><div class="txn-right"><div class="${amtCls}">${fmt(t.amt)}원</div><div class="txn-pmeta">${e(metaParts.join(' · '))}</div>${sdiffHtml}</div><span class="txn-chev">▼</span></div></div>`;
   }).join('');
 }
 
@@ -4080,9 +4093,9 @@ function _paySummaryBodyHtml(txns){
   const totalBilled=eff.reduce((s,x)=>s+x.e.billedEff,0);
   const totalReceived=eff.reduce((s,x)=>s+x.e.receivedEff,0);
   const net=totalReceived-totalBilled;
-  const unpaid=eff.filter(x=>!x.e.resolved).map(x=>x.t.from);
+  const unpaid=eff.filter(x=>!x.e.resolved).map(x=>({n:x.t.from,key:_txnKey(x.t.from,x.t.to)}));
   const anyWaived=eff.some(x=>x.e.waived);
-  const unpaidHtml=unpaid.length?unpaid.map(p=>`<span class="pay-unpaid-chip">${e(p)}</span>`).join(''):`<span style="font-size:12px;color:var(--green)">${anyWaived?'모두 정리됨 ✓':'모두 입금완료 ✓'}</span>`;
+  const unpaidHtml=unpaid.length?unpaid.map(u=>`<button type="button" class="pay-unpaid-chip tap" onclick="_pmJumpTo('${jsa(u.key)}')">${e(u.n)}</button>`).join(''):`<span style="font-size:12px;color:var(--green)">${anyWaived?'모두 정리됨 ✓':'모두 입금완료 ✓'}</span>`;
   return `<div class="pay-summary-row"><span class="pay-summary-lbl">총 청구액</span><span class="pay-summary-val">${fmt(totalBilled)}원</span></div><div class="pay-summary-row"><span class="pay-summary-lbl">총 실수령액</span><span class="pay-summary-val${totalReceived>0?' pos':''}">${fmt(totalReceived)}원</span></div><div class="pay-summary-row"><span class="pay-summary-lbl">순 차액</span><span class="pay-summary-val ${net>0?'pos':net<0?'neg':''}">${net>0?'+':''}${fmt(net)}원</span></div><div class="pay-summary-row pay-unpaid-row"><span class="pay-summary-lbl">미입금자</span><div class="pay-unpaid-chips">${unpaidHtml}</div></div>`;
 }
 
@@ -4174,7 +4187,10 @@ function _pmCurrentHtml(txns,opts){
   // 정산결과 탭과 동일한 한 줄(저장 2/3 + 잠김 1/3) 저장/잠금 버튼으로 통일 (v8.37)
   const saveBtn=_histSaveBtnHtml();
   if(!txns.length)return '<div class="empty" style="padding:40px 0"><div class="empty-icon">'+svgEmpty+'</div><p>정산할 입금 내역이 없어요</p></div>'+(hasItems?saveBtn+dbxBtn:'');
-  return _paySummaryHtml(txns,opts.hideSummaryTitle)+'<div class="pay-section-title" style="margin-top:18px">입금 내역</div><div class="txn-card pm-card">'+_txnRowsOwnerHtml(txns)+'</div>'+saveBtn+dbxBtn;
+  // 전체/미입금만 토글 — 인원 2명+일 때만(1명이면 불필요). 제자리 클래스 토글로 완료 행 접기 (v8.104)
+  const seg=txns.length>=2?`<div class="pm-seg-row pm-unpaid-seg" style="margin:12px 0 10px"><button class="pm-seg${!_pmUnpaidOnly?' on':''}" onclick="_pmSetUnpaidOnly(false)">전체</button><button class="pm-seg${_pmUnpaidOnly?' on':''}" onclick="_pmSetUnpaidOnly(true)">미입금만</button></div>`:'';
+  const cardCls='txn-card pm-card'+((_pmUnpaidOnly&&txns.length>=2)?' unpaid-only':'');
+  return _paySummaryHtml(txns,opts.hideSummaryTitle)+'<div class="pay-section-title" style="margin-top:18px">입금 내역</div>'+seg+`<div class="${cardCls}">`+_txnRowsOwnerHtml(txns)+'<div class="pm-unpaid-empty">미입금자가 없어요 ✓</div></div>'+saveBtn+dbxBtn;
 }
 
 function togglePmMonth(ymId){
