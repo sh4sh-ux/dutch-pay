@@ -320,6 +320,13 @@ svg{display:block;flex-shrink:0;}
 .lo-row{display:flex;align-items:center;gap:8px;}
 .lo-name{flex:1;min-width:0;font-size:12.5px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .lo-amt{color:var(--label3);font-weight:600;font-variant-numeric:tabular-nums;}
+/* 품목 담당자 — 드롭다운 대신 탭 순환 버튼 (v8.106). 테마 토큰·color-mix=다크 자동 */
+.lo-tap{width:100%;text-align:left;border:1px solid var(--sep2);background:var(--card);border-radius:9px;padding:9px 12px;cursor:pointer;font-family:inherit;transition:border-color .12s;}
+.lo-tap.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card));}
+.lo-tap:active{transform:scale(.995);}
+.lo-who{flex-shrink:0;font-size:12px;font-weight:600;color:var(--label3);}
+.lo-who.on{color:var(--blue);font-weight:700;}
+.lo-cyc{flex-shrink:0;color:var(--label3);font-size:13px;margin-left:2px;}
 .lo-sel{appearance:none;-webkit-appearance:none;-moz-appearance:none;flex-shrink:0;max-width:46%;border:1px solid var(--sep2);border-radius:9px;padding:6px 32px 6px 14px;font-size:12px;font-family:inherit;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8E99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--label2);}
 .lo-sel.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234355E8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--blue);font-weight:700;}
 /* 다크모드: --blue가 #7080F5라 하드코딩 파란 쉐브론(#4355E8)과 글자색이 어긋나 보이던 것 — 쉐브론도 #7080F5로 (v8.94) */
@@ -2059,8 +2066,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.105';
-const BUILD_TIME='2026-12-21 12:10';
+const APP_VERSION='v8.106';
+const BUILD_TIME='2026-12-21 12:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -5068,12 +5075,15 @@ function _lineOwnerEditorHtml(it){
   const map=it.lineOwner||{}; const seen=new Set();
   const rows=lines.map(r=>{const nm=(r.name||'').trim();if(!nm||seen.has(nm))return'';seen.add(nm);
     const a=_receiptNum(r.amount);const who=map[nm]||'';
-    const opts=['<option value="">다같이 나눔</option>'].concat(people.map(p=>`<option value="${ea(p)}"${who===p?' selected':''}>${e(p)} 전담</option>`)).join('');
-    return `<div class="lo-row"><span class="lo-name">${e(nm)}${a!==null?` <span class="lo-amt">${fmt(a)}원</span>`:''}</span><select class="lo-sel${who?' on':''}" onchange="setLineOwner(${it.id},${ja(nm)},this.value)">${opts}</select></div>`;}).join('');
+    const ownLabel=who?`<span class="lo-who on">🙋 ${e(who)}</span>`:`<span class="lo-who">다같이 나눔</span>`;
+    return `<button type="button" class="lo-row lo-tap${who?' on':''}" onclick="cycleLineOwner(${it.id},${ja(nm)})"><span class="lo-name">${e(nm)}${a!==null?` <span class="lo-amt">${fmt(a)}원</span>`:''}</span>${ownLabel}<span class="lo-cyc" aria-hidden="true">↻</span></button>`;}).join('');
   if(!rows)return'';
-  return `<div class="field-g editor-span-2 lo-sec"><div class="field-lbl">🙋 품목별 담당자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">특정 메뉴를 한 사람이 전액 부담 (나머지는 참여자끼리)</span></div><div class="lo-lines">${rows}</div></div>`;
+  return `<div class="field-g editor-span-2 lo-sec"><div class="field-lbl">🙋 품목별 담당자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">탭하면 담당자가 바뀌어요 · 다같이 나눔 → 한 사람 전담</span></div><div class="lo-lines">${rows}</div></div>`;
 }
 function setLineOwner(id,name,who){const it=items.find(i=>i.id===id);if(!it)return;if(_justAddedId===id)_justAddedId=null;if(!it.lineOwner)it.lineOwner={};if(who)it.lineOwner[name]=who;else delete it.lineOwner[name];if(!Object.keys(it.lineOwner).length)delete it.lineOwner;saveState();renderAll();const sheet=document.getElementById('mSheet');if(sheet&&sheet.classList.contains('open'))renderSheetBody(id);}
+// 담당자 탭 순환 (v8.106) — 순서: 다같이 나눔('') → people 순 → 다시 다같이 나눔. 저장·계산은 setLineOwner 재사용(불변)
+function _loCycleNext(current,ppl){const order=[''].concat(ppl||[]);let i=order.indexOf(current||'');if(i<0)i=0;return order[(i+1)%order.length];}
+function cycleLineOwner(id,name){const it=items.find(i=>i.id===id);if(!it)return;const cur=(it.lineOwner&&it.lineOwner[name])||'';setLineOwner(id,name,_loCycleNext(cur,people));}
 // 영수증 합계(금액 반영)는 영수증 입력 바로 아래 인라인 유지, 차액부담자·술값제외·품목담당자는 '고급 설정'으로 접음 (v8.100)
 function _receiptDerivedHtml(it){return _receiptSummaryHtml(it);}
 function _advDerivedHtml(it){return _lineOwnerEditorHtml(it)+_alcoholEditorHtml(it);}
