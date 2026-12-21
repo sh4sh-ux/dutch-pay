@@ -2066,8 +2066,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.106';
-const BUILD_TIME='2026-12-21 12:40';
+const APP_VERSION='v8.108';
+const BUILD_TIME='2026-12-21 14:10';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2080,7 +2080,11 @@ const OWNER_NAME_HASH=250938938; // 소유자 이름 해시(djb2·실명 비노�
 function _hashName(s){s=(s||'').trim().normalize('NFC');let x=5381;for(let i=0;i<s.length;i++){x=((x<<5)+x+s.charCodeAt(i))>>>0;}return x;}
 function _isOwnerName(n){const t=(n||'').trim();return !!t&&_hashName(t)===OWNER_NAME_HASH;}
 let _myName=localStorage.getItem('dutchpay_my_name')||'';
-let _myAccount=localStorage.getItem('dutchpay_my_account')||''; // 내 계좌(송금받을 곳) — 공유 화면 '내 계좌 복사'용. 이미지엔 안 넣음(프라이버시) (v8.105)
+// 내 계좌(송금받을 곳) — 금융기관·계좌번호·예금주 3필드. 공유 화면 '내 계좌 복사'로 3줄 복사. 이미지엔 안 넣음(프라이버시) (v8.107)
+let _acctBank=localStorage.getItem('dutchpay_acct_bank')||'';
+let _acctNumber=localStorage.getItem('dutchpay_acct_number')||'';
+let _acctHolder=localStorage.getItem('dutchpay_acct_holder')||'';
+(function(){const old=localStorage.getItem('dutchpay_my_account')||'';if(old&&!_acctBank&&!_acctNumber&&!_acctHolder){_acctNumber=old;localStorage.setItem('dutchpay_acct_number',old);}})(); // v8.105 단일 자유텍스트 → 계좌번호 칸으로 1회 이전
 let _coupleNames=(()=>{try{return JSON.parse(localStorage.getItem('dutchpay_couple')||'[]');}catch(e){return[];}})();
 let _ownerTapCount=0,_ownerUnlocked=!!localStorage.getItem('dutchpay_owner_unlocked')||_isOwnerName(_myName);
 let _historySearch='';let _histSearchTypedAt=0;
@@ -2577,6 +2581,9 @@ async function syncToDropbox(expectedRev=_dbxMainRev){
     }else{_mainSyncState='error';_updateSyncBadge();}
   }catch(e){_mainSyncState='error';_updateSyncBadge();}finally{_syncing=false;}
 }
+// 동기화 충돌 자동 해결(v8.108): 한쪽 그룹이 비어 있으면(0건) 묻지 않고 내용 있는 쪽을 자동 선택,
+// 둘 다 비면 로컬 유지, 둘 다 내용 있으면 'ask'(충돌 창). 비어 있는 쪽은 버려도 손실이 없음(0건).
+function _scEmptyResolve(lItems,rItems){const le=(lItems||[]).length===0,re=(rItems||[]).length===0;if(!le&&!re)return 'ask';if(le&&!re)return 'remote';return 'local';}
 async function syncFromDropbox(){
   const token=dbxGetToken();if(!token)return;
   if(_syncFromRunning)return;_syncFromRunning=true;_mainSyncState='syncing';_updateSyncBadge();
@@ -2608,7 +2615,11 @@ async function syncFromDropbox(){
         const localChanged=baseHash===null||localHash!==baseHash;
         const remoteChanged=baseHash===null||remoteHash!==baseHash;
         if(localChanged&&remoteChanged&&localHash!==remoteHash){
-          conflicts.push({id:rg.id,local:lg,remote:rg,idx:li});
+          // 한쪽이 비어 있으면(0건) 충돌 창 없이 자동 해결 — 내용 있는 쪽 채택, 둘 다 비면 로컬 유지 (v8.108)
+          const dec=_scEmptyResolve((lg.data&&lg.data.items),(rg.data&&rg.data.items));
+          if(dec==='ask')conflicts.push({id:rg.id,local:lg,remote:rg,idx:li});
+          else if(dec==='remote')mergedGroups[li]=rg; // 로컬이 빔 → 리모트(내용) 채택
+          // dec==='local' → 로컬 유지(이미 lg)
         }else if(remoteChanged){
           // 보통 '리모트만 변경'이면 받아들이지만, 리모트가 로컬보다 '오래된' 버전이면(구버전·스테일 업로드가
           // 품목별 담당자·술제외 같은 최근 필드를 떨군 경우) 받으면 데이터가 퇴행한다 → 로컬이 더 최신이면 유지.
@@ -2938,7 +2949,7 @@ async function pullReceiptDbInbox(){
   }catch(e){}finally{_rbPulling=false;}
 }
 async function resetAllData(){if(!confirm('모든 그룹의 데이터를 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('전체 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}if(confirm('초기화 전 JSON 백업 파일을 다운로드할까요?'))exportData();const now=new Date().toISOString();groups.forEach(g=>{deletedGroups[g.id]=now;});const id=_newGroupId();groups=[{id,name:'모임명 또는 참여자',nameAuto:true,createdAt:now,data:_emptyGroupData()}];currentGroupId=id;loadGroupData(groups[0]);saveState();renderAll();toast('초기화됨',{type:'success'});}
-async function resetCurrentSettlement(){if(!confirm('이번 정산의 참여자·지출·입금 내역을 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('이번 정산 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}people=[];items=[];payments={};idc=0;selectedId=null;_reorderMode=false;closeSheet();settleDateStart=_todayYMD();settleDateEnd=null;saveState();renderAll();toast('이번 정산이 초기화됐어요',{type:'success'});}
+async function resetCurrentSettlement(){if(!confirm('이번 정산의 참여자·지출·입금 내역을 초기화할까요?\n기록 보관함에 저장된 기록은 유지돼요.'))return;if(!await _autoBackup('이번 정산 초기화 전')){toast('안전 백업이 완료되지 않아 초기화를 중단했어요',{type:'error',duration:5000});return;}_loadedHistId=null;_editingFixedSourceId=null;_editPrevGroupId=null;/* 수정 모드도 종료 — 기록보관함에서 불러와 '수정 중'일 때도 완전 백지화(하단 바 제거·수정 저장경로 해제) (v8.108) */people=[];items=[];payments={};idc=0;selectedId=null;_reorderMode=false;closeSheet();settleDateStart=_todayYMD();settleDateEnd=null;saveState();renderAll();toast('이번 정산이 초기화됐어요',{type:'success'});}
 
 function updateMeetingDate(val){settleDateStart=val||_todayYMD();_dpUpdate('meetingDateDisp',settleDateStart);saveState();}
 function fmtDate(iso){if(!iso)return '';const[y,m,d]=iso.split('-');return `${y}.${m}.${d}`;}
@@ -3281,9 +3292,11 @@ function _setPanelHtml(){
     +`<div class="set-card-note" style="margin-top:6px">입금 관리에서 나에게 오는 입금을 이 이름으로 구분해요.</div>`
     +`<label class="set-inp-label" for="setMyNameInp">내 이름</label>`
     +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/>`
-    +`<label class="set-inp-label" for="setMyAcctInp" style="margin-top:12px">내 계좌 <span style="font-weight:400;color:var(--label3);font-size:11px">· 공유할 때 복사용</span></label>`
-    +`<input id="setMyAcctInp" class="set-inp" type="text" placeholder="예: 토스뱅크 1000-23-4567890" value="${ea(_myAccount)}" onchange="updateMyAccount(this.value)" autocomplete="off"/>`
-    +`<div class="set-card-note" style="margin-top:6px">공유 화면에서 '내 계좌 복사'로 바로 붙여넣을 수 있어요. 공유 이미지엔 넣지 않아요.</div></div>`;
+    +`<label class="set-inp-label" for="setAcctBank" style="margin-top:12px">내 계좌 <span style="font-weight:400;color:var(--label3);font-size:11px">· 공유할 때 복사용</span></label>`
+    +`<input id="setAcctBank" class="set-inp" type="text" placeholder="금융기관 (예: 우리은행)" value="${ea(_acctBank)}" onchange="updateMyAccount('bank',this.value)" autocomplete="off"/>`
+    +`<input id="setAcctNum" class="set-inp" type="text" inputmode="numeric" placeholder="계좌번호 (예: 1002-345-678901)" value="${ea(_acctNumber)}" onchange="updateMyAccount('num',this.value)" autocomplete="off" style="margin-top:6px"/>`
+    +`<input id="setAcctHolder" class="set-inp" type="text" placeholder="예금주 (예: 홍길동)" value="${ea(_acctHolder)}" onchange="updateMyAccount('holder',this.value)" autocomplete="off" style="margin-top:6px"/>`
+    +`<div class="set-card-note" style="margin-top:6px">복사하면 <b>금융기관 : / 계좌번호 : / 예금주 :</b> 세 줄로 들어가요. 공유 이미지엔 넣지 않아요.</div></div>`;
   // 화면 테마 카드 (시스템/라이트/다크)
   const tm=localStorage.getItem('dutchpay_dark_mode'); const mode=tm==='light'?'light':tm==='dark'?'dark':'system';
   const themeCard=`<div class="set-card"><div class="set-card-title">화면 테마</div>`
@@ -3354,28 +3367,32 @@ function updateMyName(val){
   toast(_myName?`내 이름이 "${_myName}"으로 설정됐어요${(!wasUnlocked&&_ownerUnlocked)?' · 소유자 기능 잠금 해제됨':''}`:'내 이름 설정이 해제됐어요',{type:'success'});
   renderAll();_refreshSetDrawer();
 }
-// 내 계좌 인라인 입력 (v8.105) — 송금받을 계좌, 공유 화면 '내 계좌 복사'용. 계산·잠금 무관
-function updateMyAccount(val){
+// 내 계좌 3필드 입력 (v8.107) — 금융기관/계좌번호/예금주, 공유 화면 '내 계좌 복사'로 3줄 복사. 계산·잠금 무관
+function _hasMyAccount(){return !!(_acctBank||_acctNumber||_acctHolder);}
+function _myAccountText(bank,num,holder){const b=bank!==undefined?bank:_acctBank,n=num!==undefined?num:_acctNumber,h=holder!==undefined?holder:_acctHolder;const L=[];if(b)L.push('금융기관 : '+b);if(n)L.push('계좌번호 : '+n);if(h)L.push('예금주 : '+h);return L.join('\n');}
+function updateMyAccount(which,val){
   const v=(val||'').trim();
-  if(v===_myAccount)return;
-  _myAccount=v;
-  localStorage.setItem('dutchpay_my_account',_myAccount);
-  toast(_myAccount?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
+  if(which==='bank'){if(v===_acctBank)return;_acctBank=v;localStorage.setItem('dutchpay_acct_bank',v);}
+  else if(which==='num'){if(v===_acctNumber)return;_acctNumber=v;localStorage.setItem('dutchpay_acct_number',v);}
+  else if(which==='holder'){if(v===_acctHolder)return;_acctHolder=v;localStorage.setItem('dutchpay_acct_holder',v);}
+  else return;
+  toast(_hasMyAccount()?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
   renderAll();try{_refreshSetDrawer();}catch(e){}
 }
 function copyMyAccount(){
-  if(!_myAccount)return;
+  const txt=_myAccountText();
+  if(!txt)return;
   const done=()=>toast('계좌가 복사됐어요 · 붙여넣기 하세요',{type:'success',duration:3000});
   try{
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(_myAccount).then(done).catch(()=>_fallbackCopy(_myAccount,done));}
-    else _fallbackCopy(_myAccount,done);
-  }catch(e){_fallbackCopy(_myAccount,done);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>_fallbackCopy(txt,done));}
+    else _fallbackCopy(txt,done);
+  }catch(e){_fallbackCopy(txt,done);}
 }
 function _fallbackCopy(txt,done){
   try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.left='-9999px';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();if(ok&&done)done();else if(!ok)toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
   catch(e){toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
 }
-function _acctCopyBtnHtml(){return _myAccount?`<button type="button" class="acct-copy-btn" onclick="copyMyAccount()"><span class="acct-copy-ic">📋</span><span class="acct-copy-txt">내 계좌 복사</span><span class="acct-copy-val">${e(_myAccount)}</span></button>`:'';}
+function _acctCopyBtnHtml(){if(!_hasMyAccount())return'';const prev=[_acctBank,_acctNumber].filter(Boolean).join(' ')||_acctHolder;return `<button type="button" class="acct-copy-btn" onclick="copyMyAccount()"><span class="acct-copy-ic">📋</span><span class="acct-copy-txt">내 계좌 복사</span><span class="acct-copy-val">${e(prev)}</span></button>`;}
 function _settingsAction(action){
   const close=()=>closeSetDrawer(),refresh=()=>_refreshSetDrawer();
   if(action==='dbxAction'){if(dbxGetToken()){dbxResolveRoot().then(()=>{syncFromDropbox();hSyncDropbox();});toast('Dropbox 동기화 중...');}else{close();showDbxConnect();}}
@@ -6540,7 +6557,7 @@ function fbxAccountName(){try{const a=JSON.parse(localStorage.getItem(FBX_ACCOUN
 // 백업 묶음 만들기 (순수 함수 — test 가능): 이 기기의 내 작업 데이터만 담는다
 function _fbxBuildPayload(){
   return {app:'dutchpay',kind:'friend-backup',v:2,savedAt:new Date().toISOString(),
-    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||'',myAccount:localStorage.getItem('dutchpay_my_account')||''}};
+    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||'',acctBank:localStorage.getItem('dutchpay_acct_bank')||'',acctNumber:localStorage.getItem('dutchpay_acct_number')||'',acctHolder:localStorage.getItem('dutchpay_acct_holder')||''}};
 }
 // 복원 적용 (순수 함수 — test 가능): 유효한 묶음이면 로컬에 써 넣고 true, 아니면 false
 function _fbxApplyPayload(obj){
@@ -6552,10 +6569,13 @@ function _fbxApplyPayload(obj){
   if(typeof d.history==='string'&&d.history){try{if(Array.isArray(JSON.parse(d.history)))localStorage.setItem(HISTORY_KEY,d.history);}catch(e3){}}  // 기록보관함(v2+, 선택)
   if(typeof d.couple==='string'&&d.couple)localStorage.setItem('dutchpay_couple',d.couple);
   if(typeof d.myName==='string')localStorage.setItem('dutchpay_my_name',d.myName);
-  if(typeof d.myAccount==='string')localStorage.setItem('dutchpay_my_account',d.myAccount);
+  if(typeof d.acctBank==='string')localStorage.setItem('dutchpay_acct_bank',d.acctBank);
+  if(typeof d.acctNumber==='string')localStorage.setItem('dutchpay_acct_number',d.acctNumber);
+  if(typeof d.acctHolder==='string')localStorage.setItem('dutchpay_acct_holder',d.acctHolder);
+  else if(typeof d.myAccount==='string'&&d.myAccount&&!d.acctNumber)localStorage.setItem('dutchpay_acct_number',d.myAccount); // 구버전(v8.105) 백업 호환
   return true;
 }
-function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'')+'|'+(p.data.myAccount||'');}
+function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'')+'|'+(p.data.acctBank||'')+'|'+(p.data.acctNumber||'')+'|'+(p.data.acctHolder||'');}
 async function _fbxRefreshToken(){
   const refresh=localStorage.getItem(FBX_REFRESH);if(!refresh)return null;
   try{const res=await _dbxFetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:FBX_APP_KEY})});const data=await res.json();if(data.access_token){localStorage.setItem(FBX_TOKEN,data.access_token);return data.access_token;}return null;}catch(e2){return null;}

@@ -25,7 +25,9 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.106** (2026-12-21) — 작업 브랜치
+**v8.108** (2026-12-21) — 작업 브랜치
+
+> **[버그·기능·동기화] 이번 정산 초기화 완전 백지화(수정 모드 종료) + 내 계좌 3필드·3줄 복사 + 동기화 빈 충돌 자동 해결(v8.108)**: 사용자 — ①"이번 정산 초기화 눌러도 완전 백지화가 안 될 때가 있다·기록보관함에서 불러와서 그런가" ②"내 계좌 복사를 금융기관/계좌번호/예금주 3줄로" ③(앞서) 빈 충돌 창이 사소하게 뜨는 것 자동 해결. **①초기화 버그(근본)**: `resetCurrentSettlement`가 people·items·payments는 비웠지만 **수정 모드 플래그(`_loadedHistId`/`_editingFixedSourceId`/`_editPrevGroupId`)를 안 지워서**, 기록보관함에서 불러와 '수정 중'일 때 초기화하면 **임시 수정 그룹만 비워지고 '수정 중' 하단 바·수정 저장 경로가 그대로 남아** 완전 백지화가 안 됐음(사용자 지적과 정확히 일치). → 초기화 맨 앞에 세 플래그 `null` 추가(renderAll이 `_refreshEditBanner` 호출→바 제거). 헤드리스(수정 모드 진입 banner有→초기화 후 people0·items0·payments0·플래그 전부 null·banner 사라짐·합계0 / 일반 초기화 회귀 없음·콘솔0). **②내 계좌 3필드**: v8.105 단일 자유텍스트를 **금융기관·계좌번호·예금주 3입력**으로. localStorage `dutchpay_acct_bank/number/holder`(기기-로컬), v8.105 단일값은 계좌번호 칸으로 1회 이전. 신설 `_myAccountText(bank,num,holder)`(선택 인자=test 가능)가 **`금융기관 : 우리은행\n계좌번호 : 010-...\n예금주 : 홍길동`** 3줄(빈 필드는 줄 생략) 생성, `copyMyAccount`가 복사. 공유 버튼 미리보기는 `은행 계좌번호` 압축. 친구 백업(fbx/gbx)에 3필드 추가(구버전 `myAccount` 호환). **이미지 미포함 유지**(canvas가 acct 참조0·grep). **③동기화 빈 충돌 자동 해결**: `syncFromDropbox` 충돌 감지 시 신설 순수함수 `_scEmptyResolve(lItems,rItems)`로 — 한쪽이 0건이면 충돌 창 없이 내용 있는 쪽 채택(로컬 빔→리모트, 리모트 빔→로컬, 둘 다 빔→로컬), 둘 다 내용 있을 때만 `'ask'`(충돌 창). 비어 있는 쪽은 버려도 0건이라 손실 없음. **test**(②③ 순수함수) — 신설 **TC42 5케이스**(빈 충돌 해결: ask/local/remote/둘다빔/undefined)·**TC43 3케이스**(3줄 형식·빈 필드 생략·전부 빔) → **276 통과**. 계산 무관(초기화·계좌·충돌판정은 저장/표시/동기화 경로). 헤드리스 전부 검증·콘솔0.
 
 > **[기능·UX·계산영향] 품목 담당자 지정을 드롭다운→탭 순환으로(v8.106)**: 기능 개선 4후보 중 마지막(계산 영향이라 test 필수). **배경**: 품목별 담당자(`_lineOwnerEditorHtml`)가 품목마다 `<select>` 드롭다운이라 품목 많으면 번거로웠음. **수정**: 각 품목 줄을 **탭하면 담당자가 순환하는 버튼**(`.lo-tap`)으로 — 다같이 나눔('') → people 순 → 다시 다같이 나눔. 신설 **순수함수 `_loCycleNext(current,ppl)`**(order=`['',...ppl]`, 다음 인덱스 래핑, 목록에 없는 현재값은 첫 사람으로 폴백)·`cycleLineOwner(id,name)`(현재값→`_loCycleNext`→**기존 `setLineOwner` 그대로 호출**). **저장·계산 로직(`setLineOwner`·`_lineOwnerInfo`·computeShares)은 한 글자도 안 건드림** — UI(드롭다운→버튼)만 교체. 표시: 담당 지정 줄은 파란 강조(`.lo-tap.on`, color-mix 테마 토큰=다크 자동)+🙋 이름, 미지정은 '다같이 나눔', 끝에 ↻ 힌트. 구 `.lo-sel` CSS는 미사용이나 무해해 보존. **계산 영향이라 test 필수** — 신설 **TC41 7케이스**(''→첫사람·A→B→C·마지막→''(한바퀴)·목록밖값→첫사람 폴백·빈 참여자 ''유지·1명 왕복) → **268 통과**. **헤드리스**: 편집기에 lo-tap 버튼(select 없음)·순환 ''→A→B→C→''(래핑 시 lineOwner 제거)·담당 지정 시 computeShares 정확(삼겹살20,000 A전담+소주 균등→A 23,334·B·C 3,333·합 30,000)·콘솔0 + PNG. **입금 경로·잠금·동기화 무관**.
 
@@ -116,6 +118,7 @@ favicon.png / icons/  — 아이콘
 ## 버전 히스토리 요약
 | 버전 | 주요 변경 |
 |------|-----------|
+| v8.108 | **[버그·기능·동기화] 초기화 완전 백지화(수정모드 종료) + 내 계좌 3필드·3줄 복사 + 동기화 빈 충돌 자동해결**(사용자: 초기화가 백지화 안 됨·기록보관함서 불러와서 그런가 / 계좌를 3줄로) — **①초기화 버그**: `resetCurrentSettlement`가 people·items·payments만 비우고 **수정 모드 플래그(`_loadedHistId`/`_editingFixedSourceId`/`_editPrevGroupId`) 미해제** → 기록보관함서 불러와 '수정 중'일 때 초기화하면 임시 그룹만 비고 '수정 중' 바·수정 저장경로 잔존. 초기화 맨 앞에 세 플래그 null 추가(renderAll→banner 제거). **②내 계좌 3필드**: v8.105 단일텍스트→금융기관/계좌번호/예금주(`dutchpay_acct_bank/number/holder`, 옛값 1회이전). `_myAccountText(b,n,h)`가 `금융기관 : …\n계좌번호 : …\n예금주 : …` 3줄 생성·복사, 백업 3필드(구버전 호환), 이미지 미포함 유지. **③빈 충돌 자동해결**: 순수함수 `_scEmptyResolve`로 한쪽 0건이면 충돌창 없이 내용 있는 쪽, 둘 다 내용이면 ask. test TC42(5)·TC43(3) → **276 통과**. 계산 무관. 헤드리스(초기화후 완전 백지·플래그null·banner제거 / 3줄 복사 클립보드 일치 / 충돌 판정·콘솔0). |
 | v8.106 | **[기능·UX·계산영향] 품목 담당자 지정을 드롭다운→탭 순환으로**(기능 4후보 중 마지막) — 품목마다 `<select>`라 품목 많으면 번거롭던 것. 각 줄을 탭하면 담당자 순환(다같이 나눔→people→다시 다같이)하는 버튼(`.lo-tap`)으로. 순수함수 `_loCycleNext(cur,ppl)`(래핑·폴백)·`cycleLineOwner`(→기존 `setLineOwner` 그대로 호출). **저장·계산(setLineOwner·_lineOwnerInfo·computeShares) 불변** — UI만 교체. 담당 지정 줄 파란 강조+🙋이름, ↻ 힌트. 계산 영향이라 test 필수 — TC41 7케이스(순환 순서·래핑·폴백·빈/1명) → **268 통과**. 헤드리스(lo-tap·select 없음·순환·computeShares 정확 A 23,334·합 30,000·콘솔0+PNG). |
 | v8.105 | **[기능] 송금 유도 — '내 계좌' 설정 + 공유 화면 '내 계좌 복사' 버튼**(기능 4후보 중 임팩트 최대) — 앱의 '계좌' 필드는 은행 이름 태그일 뿐 계좌번호 저장이 없어 친구가 매번 "계좌 뭐야" 묻던 것. 신설 `_myAccount`(localStorage `dutchpay_my_account`, 기기-로컬)·`updateMyAccount`·설정 '내 정보'에 '내 계좌' 입력칸. 공유 화면(`_shareBtnsHtml`)에 '📋 내 계좌 복사'(`_acctCopyBtnHtml`·설정됐을 때만)→`copyMyAccount`(clipboard+execCommand 폴백). **프라이버시: 공유 이미지엔 안 넣음**(canvas가 `_myAccount` 참조0·grep 확인), 라이브 복사 버튼만. 친구 백업(fbx/gbx)에 myAccount 추가(하위호환). CSS 테마 토큰만. 계산 무관. 헤드리스(저장·공유버튼·백업왕복·클립보드복사·빈계좌 숨김·설정칸·이미지 미포함·콘솔0+PNG). test **261 통과**. |
 | v8.104 | **[기능·UX] 입금 현황 '전체/미입금만' 토글 + 미입금 칩 탭→행 이동**(기능 4후보 중 2순위) — 입금 행이 평면 나열이라 인원 많으면 미수 추적 번거롭던 것. 입금 내역 위 `전체\|미입금만` 세그(`_pmSetUnpaidOnly`, 재렌더 없이 `.pm-card.unpaid-only` 클래스 토글→CSS로 완료행 접힘·패널/포커스 보존). 각 `.txn-item`에 `data-resolved`(요약 `_pmEff.resolved=waived\|\|done`과 일치하게 `waived\|\|pm.done`)·`_patchPmRow`도 제자리 갱신→`:has()` 자동 재적용. 미입금 요약 칩을 button으로→`_pmJumpTo`(행 패널 열고 scroll+`.pm-flash`). 다 완료면 `.pm-unpaid-empty`(`:has()`). 표시·필터 전용·계산 무관. 헤드리스(세그·data-resolved·완료행 숨김·칩 탭 패널열림+flash·전체복귀·빈안내·콘솔0+PNG). test **261 통과**. |
@@ -357,7 +360,7 @@ favicon.png / icons/  — 아이콘
 | `dutchpay_autobackups` | 자동 백업 슬롯 (`AUTO_BACKUP_KEY`) |
 | `dutchpay_sync_hashes` | 그룹별 동기화 해시 (`SYNC_HASHES_KEY`) |
 | `dutchpay_my_name` | 소유자 이름 (조상현) — 수금 필터 기준 |
-| `dutchpay_my_account` | 내 계좌(송금받을 곳) — 공유 화면 '내 계좌 복사'용 자유 텍스트. 기기-로컬, 이미지엔 미포함 (v8.105) |
+| `dutchpay_acct_bank` / `_number` / `_holder` | 내 계좌 — 금융기관·계좌번호·예금주 3필드. 공유 화면 '내 계좌 복사'로 3줄 복사. 기기-로컬, 이미지엔 미포함 (v8.107, v8.105 단일 `dutchpay_my_account`에서 이전) |
 | `dutchpay_couple` | 커플 이름 배열 `["김영석","이종현"]` — 공유 이미지 합산 |
 | `dutchpay_owner_unlocked` | ⋯ 메뉴 잠금 해제 여부 |
 | `dutchpay_dark_mode` | 다크 모드 설정 |
