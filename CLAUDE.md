@@ -25,7 +25,9 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.104** (2026-12-21) — 작업 브랜치
+**v8.105** (2026-12-21) — 작업 브랜치
+
+> **[기능] 송금 유도 — '내 계좌' 설정 + 공유 화면 '내 계좌 복사' 버튼(v8.105)**: 기능 개선 4후보 중 임팩트 최대. **배경(재확인)**: 앱의 '계좌' 필드(`_ACCT_PRESETS`)는 **은행 이름 태그**(입금 받은 뒤 '어느 은행으로' 기록용)일 뿐 **계좌번호 저장이 전혀 없었음** → 친구가 "계좌 뭐야" 매번 물어야 송금. **수정**: ①신설 상태 `_myAccount`(localStorage `dutchpay_my_account`, 기기-로컬·`_myName`과 동급)·`updateMyAccount(val)`(no-op 가드→저장→토스트→renderAll). 설정 '내 정보' 카드에 '내 이름' 아래 **'내 계좌' 인라인 입력**(자유 텍스트, 예: 토스뱅크 1000-...) 추가. ②공유 화면(`_shareBtnsHtml`, 데스크탑·모바일 공용) 공유 버튼 아래에 **'📋 내 계좌 복사' 버튼**(`_acctCopyBtnHtml`, 계좌 설정됐을 때만) — `copyMyAccount()`가 `navigator.clipboard.writeText`(실패 시 `_fallbackCopy` textarea+execCommand) 후 토스트. 소유자가 공유 이미지와 함께 계좌를 단톡방에 바로 붙여넣는 흐름. **프라이버시**: 계좌는 **공유 이미지엔 절대 넣지 않음**(`generateSettleCanvas`/`generateHistoryCanvas`가 `_myAccount` 참조 0 — grep 확인), 라이브 화면의 복사 버튼으로만. 설정 안내문에도 '공유 이미지엔 넣지 않아요' 명시. ③친구 백업(`_fbxBuildPayload`/`_fbxApplyPayload`/`_fbxPayloadHash`, gbx 구글백업도 재사용)에 `myAccount` 추가(payload v2 유지·추가 필드라 하위호환). CSS `.acct-copy-btn` 테마 토큰만(다크 자동). **계산 전혀 무관**(computeShares 등 안 건드림) → test 추가 불필요. **헤드리스(모바일 430)**: 저장·persist / 공유버튼에 복사버튼+계좌값 노출 / 백업 왕복 보존 / 클립보드 복사 정확(읽어 확인) / 빈 계좌면 버튼 없음 / 설정칸 렌더 / 이미지 코드 `_myAccount` 참조0 / 콘솔0 + PNG 2종. test **261 통과**(불변).
 
 > **[기능·UX] 입금 현황 '전체/미입금만' 토글 + 미입금 칩 탭→행 이동(v8.104)**: 기능 개선 4후보 중 2순위. **배경**: 입금 현황(`_pmCurrentHtml`)은 미입금자 칩 요약은 있었지만 입금 행이 전부 평면 나열이라 인원 많으면 미수 추적이 번거로웠음. **수정**: ①입금 내역 위에 `전체 | 미입금만` 세그(`.pm-unpaid-seg`, 2명+일 때만) — 신설 `_pmSetUnpaidOnly(on)`가 **재렌더 없이** `.pm-card`에 `unpaid-only` 클래스만 토글(열린 패널·입력 포커스 보존), CSS `.pm-card.unpaid-only .txn-item[data-resolved="1"]{display:none}`로 완료 행 접힘. ②각 `.txn-item`에 **`data-resolved`**(요약 미수 판정 `_pmEff.resolved=waived||done`과 **일치**하도록 `waived||pm.done` 기준 — 과소입금=done=resolved로 간주) 부여, `_patchPmRow`도 입금 토글 시 제자리 갱신 → `:has()` CSS로 자동 재적용. ③미입금 요약 칩을 `<span>`→`<button>`으로 바꿔 탭하면 `_pmJumpTo(key)`(해당 행 패널 열고 scrollIntoView+`.pm-flash` 강조). ④미입금만인데 다 완료면 `.pm-unpaid-empty`('미입금자가 없어요 ✓')를 `:has()`로 표시. CSS 추가(`.pay-unpaid-chip` button 리셋·`.txn-item.pm-flash` 기존 pmFlash 재사용). **표시·필터 전용·계산 무관**(금액 로직 0 변경)이나 `_pmEff` 판정 재사용이라 일관성 확인. **헤드리스(모바일 430)**: 세그 노출·data-resolved 정확(완료1·미입금0)·미입금만→완료행 display:none·미입금행 유지·칩(button) 탭→패널 열림+flash·전체 복귀·모두완료→빈안내(`:has()`)·콘솔0 + PNG. test **261 통과**(불변).
 
@@ -112,6 +114,7 @@ favicon.png / icons/  — 아이콘
 ## 버전 히스토리 요약
 | 버전 | 주요 변경 |
 |------|-----------|
+| v8.105 | **[기능] 송금 유도 — '내 계좌' 설정 + 공유 화면 '내 계좌 복사' 버튼**(기능 4후보 중 임팩트 최대) — 앱의 '계좌' 필드는 은행 이름 태그일 뿐 계좌번호 저장이 없어 친구가 매번 "계좌 뭐야" 묻던 것. 신설 `_myAccount`(localStorage `dutchpay_my_account`, 기기-로컬)·`updateMyAccount`·설정 '내 정보'에 '내 계좌' 입력칸. 공유 화면(`_shareBtnsHtml`)에 '📋 내 계좌 복사'(`_acctCopyBtnHtml`·설정됐을 때만)→`copyMyAccount`(clipboard+execCommand 폴백). **프라이버시: 공유 이미지엔 안 넣음**(canvas가 `_myAccount` 참조0·grep 확인), 라이브 복사 버튼만. 친구 백업(fbx/gbx)에 myAccount 추가(하위호환). CSS 테마 토큰만. 계산 무관. 헤드리스(저장·공유버튼·백업왕복·클립보드복사·빈계좌 숨김·설정칸·이미지 미포함·콘솔0+PNG). test **261 통과**. |
 | v8.104 | **[기능·UX] 입금 현황 '전체/미입금만' 토글 + 미입금 칩 탭→행 이동**(기능 4후보 중 2순위) — 입금 행이 평면 나열이라 인원 많으면 미수 추적 번거롭던 것. 입금 내역 위 `전체\|미입금만` 세그(`_pmSetUnpaidOnly`, 재렌더 없이 `.pm-card.unpaid-only` 클래스 토글→CSS로 완료행 접힘·패널/포커스 보존). 각 `.txn-item`에 `data-resolved`(요약 `_pmEff.resolved=waived\|\|done`과 일치하게 `waived\|\|pm.done`)·`_patchPmRow`도 제자리 갱신→`:has()` 자동 재적용. 미입금 요약 칩을 button으로→`_pmJumpTo`(행 패널 열고 scroll+`.pm-flash`). 다 완료면 `.pm-unpaid-empty`(`:has()`). 표시·필터 전용·계산 무관. 헤드리스(세그·data-resolved·완료행 숨김·칩 탭 패널열림+flash·전체복귀·빈안내·콘솔0+PNG). test **261 통과**. |
 | v8.103 | **[기능·UX] 반복 모임 빠른 시작 — 참여자 빈 그룹에 '지난 멤버 불러오기' 칩**(기능 4후보 중 가장 작고 안전) — 자주 모이는 조합을 매번 재입력하던 마찰 제거(`duplicateGroup`은 ⋯ 메뉴 깊숙이·전체 복제라 무거움). 참여자 **빈 그룹일 때만** 입력 아래 칩 노출(덮어쓰기 0): `_recentMemberSets`(다른 그룹 멤버셋 최근순·중복제거 최대5)·`_agoStr`·`_recallChipsHtml`(people 있으면 자동 숨김)·`loadRecentMembers`(빈 가드→people 채움→토스트). 데스크탑 `#dRecall`(renderPills)·모바일 renderMobileBody 인라인. CSS `.recall-*` 테마 토큰만(다크 자동). 계산 무관(표시·입력 편의). 헤드리스(중복제거·최근순·양쪽 노출·클릭 채움·채운 뒤 자동 숨김·콘솔0+PNG). test **261 통과**. |
 | v8.102 | **[버그·표시·다크] 세심 감사 — 다크 가드 없는 하드코딩 밝은색 5건 일괄 수정**(사용자 "세심하게 개선할 점") — v8.26/8.63/8.94와 같은 반복 유형: 하드코딩 밝은색+다크가드 없음이 OS다크/앱다크에서 검정 배경 위 흰 요소로 샘. 헤드리스 다크렌더(앱 bg lum0)로 확증한 5곳(`.chip.watch` 깍두기 칩 lum240·`.rc-edit-btn` 수정버튼 246·`.rc-foot-btns>.rc-load-btn` foot버튼 246·`.pay-diff-badge.pos` 초과배지·`.pay-diff-badge.neg` 부족배지 + 부수 `.adj-chip:hover`)에 각 라이트 규칙 뒤 다크 가드만 추가(라이트 값 불변). 다크 전용색 깍두기#262633/#a6a6e0·수정#2a2f52·foot#2b2b30·pos#17311f·neg#3a1f1c. 헤드리스(다크 5곳 lum39~49·라이트 240,239,248 등 불변·콘솔0). 표시 전용(CSS)·계산 무관, test **261 통과**. 교훈: background-image SVG뿐 아니라 일반 background/border/color 하드코딩도 다크 가드 필수. |
@@ -351,6 +354,7 @@ favicon.png / icons/  — 아이콘
 | `dutchpay_autobackups` | 자동 백업 슬롯 (`AUTO_BACKUP_KEY`) |
 | `dutchpay_sync_hashes` | 그룹별 동기화 해시 (`SYNC_HASHES_KEY`) |
 | `dutchpay_my_name` | 소유자 이름 (조상현) — 수금 필터 기준 |
+| `dutchpay_my_account` | 내 계좌(송금받을 곳) — 공유 화면 '내 계좌 복사'용 자유 텍스트. 기기-로컬, 이미지엔 미포함 (v8.105) |
 | `dutchpay_couple` | 커플 이름 배열 `["김영석","이종현"]` — 공유 이미지 합산 |
 | `dutchpay_owner_unlocked` | ⋯ 메뉴 잠금 해제 여부 |
 | `dutchpay_dark_mode` | 다크 모드 설정 |

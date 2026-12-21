@@ -1016,6 +1016,13 @@ svg{display:block;flex-shrink:0;}
 .share-btn-row .share-save-btn{flex:1;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;}
 .share-btn-row.three .share-save-btn{font-size:13px;gap:5px;}
 .share-save-btn.share-save-btn-alt{background:var(--blue-bg);color:var(--blue-txt);}
+/* 내 계좌 복사 버튼 — 공유 화면, 송금 유도. 테마 토큰만=다크 자동 (v8.105) */
+.acct-copy-btn{width:100%;margin-top:8px;border:1px dashed var(--sep2);border-radius:var(--rs);padding:11px 12px;background:var(--card);color:var(--label);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:border-color .12s;}
+.acct-copy-btn:hover{border-color:var(--blue);}
+.acct-copy-btn:active{transform:scale(.99);}
+.acct-copy-ic{flex-shrink:0;}
+.acct-copy-txt{flex-shrink:0;}
+.acct-copy-val{margin-left:auto;color:var(--label3);font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 .share-fallback{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 .share-fallback-card{width:min(420px,100%);max-height:calc(100vh - 40px);overflow-y:auto;padding:18px;border-radius:18px;background:var(--card);box-shadow:0 20px 60px rgba(0,0,0,.28);}
 .share-fallback-title{font-size:17px;font-weight:700;letter-spacing:-.3px;}
@@ -2052,8 +2059,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.104';
-const BUILD_TIME='2026-12-21 11:40';
+const APP_VERSION='v8.105';
+const BUILD_TIME='2026-12-21 12:10';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2066,6 +2073,7 @@ const OWNER_NAME_HASH=250938938; // 소유자 이름 해시(djb2·실명 비노�
 function _hashName(s){s=(s||'').trim().normalize('NFC');let x=5381;for(let i=0;i<s.length;i++){x=((x<<5)+x+s.charCodeAt(i))>>>0;}return x;}
 function _isOwnerName(n){const t=(n||'').trim();return !!t&&_hashName(t)===OWNER_NAME_HASH;}
 let _myName=localStorage.getItem('dutchpay_my_name')||'';
+let _myAccount=localStorage.getItem('dutchpay_my_account')||''; // 내 계좌(송금받을 곳) — 공유 화면 '내 계좌 복사'용. 이미지엔 안 넣음(프라이버시) (v8.105)
 let _coupleNames=(()=>{try{return JSON.parse(localStorage.getItem('dutchpay_couple')||'[]');}catch(e){return[];}})();
 let _ownerTapCount=0,_ownerUnlocked=!!localStorage.getItem('dutchpay_owner_unlocked')||_isOwnerName(_myName);
 let _historySearch='';let _histSearchTypedAt=0;
@@ -3265,7 +3273,10 @@ function _setPanelHtml(){
   const nameCard=`<div class="set-card"><div class="set-card-title">내 정보</div>`
     +`<div class="set-card-note" style="margin-top:6px">입금 관리에서 나에게 오는 입금을 이 이름으로 구분해요.</div>`
     +`<label class="set-inp-label" for="setMyNameInp">내 이름</label>`
-    +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/></div>`;
+    +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/>`
+    +`<label class="set-inp-label" for="setMyAcctInp" style="margin-top:12px">내 계좌 <span style="font-weight:400;color:var(--label3);font-size:11px">· 공유할 때 복사용</span></label>`
+    +`<input id="setMyAcctInp" class="set-inp" type="text" placeholder="예: 토스뱅크 1000-23-4567890" value="${ea(_myAccount)}" onchange="updateMyAccount(this.value)" autocomplete="off"/>`
+    +`<div class="set-card-note" style="margin-top:6px">공유 화면에서 '내 계좌 복사'로 바로 붙여넣을 수 있어요. 공유 이미지엔 넣지 않아요.</div></div>`;
   // 화면 테마 카드 (시스템/라이트/다크)
   const tm=localStorage.getItem('dutchpay_dark_mode'); const mode=tm==='light'?'light':tm==='dark'?'dark':'system';
   const themeCard=`<div class="set-card"><div class="set-card-title">화면 테마</div>`
@@ -3336,6 +3347,28 @@ function updateMyName(val){
   toast(_myName?`내 이름이 "${_myName}"으로 설정됐어요${(!wasUnlocked&&_ownerUnlocked)?' · 소유자 기능 잠금 해제됨':''}`:'내 이름 설정이 해제됐어요',{type:'success'});
   renderAll();_refreshSetDrawer();
 }
+// 내 계좌 인라인 입력 (v8.105) — 송금받을 계좌, 공유 화면 '내 계좌 복사'용. 계산·잠금 무관
+function updateMyAccount(val){
+  const v=(val||'').trim();
+  if(v===_myAccount)return;
+  _myAccount=v;
+  localStorage.setItem('dutchpay_my_account',_myAccount);
+  toast(_myAccount?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
+  renderAll();try{_refreshSetDrawer();}catch(e){}
+}
+function copyMyAccount(){
+  if(!_myAccount)return;
+  const done=()=>toast('계좌가 복사됐어요 · 붙여넣기 하세요',{type:'success',duration:3000});
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(_myAccount).then(done).catch(()=>_fallbackCopy(_myAccount,done));}
+    else _fallbackCopy(_myAccount,done);
+  }catch(e){_fallbackCopy(_myAccount,done);}
+}
+function _fallbackCopy(txt,done){
+  try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.left='-9999px';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();if(ok&&done)done();else if(!ok)toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
+  catch(e){toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
+}
+function _acctCopyBtnHtml(){return _myAccount?`<button type="button" class="acct-copy-btn" onclick="copyMyAccount()"><span class="acct-copy-ic">📋</span><span class="acct-copy-txt">내 계좌 복사</span><span class="acct-copy-val">${e(_myAccount)}</span></button>`:'';}
 function _settingsAction(action){
   const close=()=>closeSetDrawer(),refresh=()=>_refreshSetDrawer();
   if(action==='dbxAction'){if(dbxGetToken()){dbxResolveRoot().then(()=>{syncFromDropbox();hSyncDropbox();});toast('Dropbox 동기화 중...');}else{close();showDbxConnect();}}
@@ -6497,7 +6530,7 @@ function fbxAccountName(){try{const a=JSON.parse(localStorage.getItem(FBX_ACCOUN
 // 백업 묶음 만들기 (순수 함수 — test 가능): 이 기기의 내 작업 데이터만 담는다
 function _fbxBuildPayload(){
   return {app:'dutchpay',kind:'friend-backup',v:2,savedAt:new Date().toISOString(),
-    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||''}};
+    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||'',myAccount:localStorage.getItem('dutchpay_my_account')||''}};
 }
 // 복원 적용 (순수 함수 — test 가능): 유효한 묶음이면 로컬에 써 넣고 true, 아니면 false
 function _fbxApplyPayload(obj){
@@ -6509,9 +6542,10 @@ function _fbxApplyPayload(obj){
   if(typeof d.history==='string'&&d.history){try{if(Array.isArray(JSON.parse(d.history)))localStorage.setItem(HISTORY_KEY,d.history);}catch(e3){}}  // 기록보관함(v2+, 선택)
   if(typeof d.couple==='string'&&d.couple)localStorage.setItem('dutchpay_couple',d.couple);
   if(typeof d.myName==='string')localStorage.setItem('dutchpay_my_name',d.myName);
+  if(typeof d.myAccount==='string')localStorage.setItem('dutchpay_my_account',d.myAccount);
   return true;
 }
-function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'');}
+function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'')+'|'+(p.data.myAccount||'');}
 async function _fbxRefreshToken(){
   const refresh=localStorage.getItem(FBX_REFRESH);if(!refresh)return null;
   try{const res=await _dbxFetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:FBX_APP_KEY})});const data=await res.json();if(data.access_token){localStorage.setItem(FBX_TOKEN,data.access_token);return data.access_token;}return null;}catch(e2){return null;}
@@ -7184,8 +7218,9 @@ function _openShareFallback(blob,file,filename){document.querySelector('.share-f
 function _shareBtnsHtml(savedBadge){
   const rc=items.filter(it=>+it.amount!==0&&getReceiptSrc(it)).length;
   const detail=`<button class="share-save-btn share-save-btn-alt" onclick="saveFullDetailToDropbox()" title="전체 매장과 품목 상세를 Dropbox에 저장">${svgShare} 상세 이미지</button>`;
-  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${savedBadge}</div>`;
-  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${savedBadge}</div>`;
+  const acct=_acctCopyBtnHtml();
+  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${acct}${savedBadge}</div>`;
+  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${acct}${savedBadge}</div>`;
 }
 // 첨부 영수증 사진들을 공유용 File 배열로 수집 (idb/data→blob, http→fetch best-effort)
 async function _gatherReceiptFiles(){
