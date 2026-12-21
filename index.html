@@ -2066,8 +2066,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.108';
-const BUILD_TIME='2026-12-21 14:10';
+const APP_VERSION='v8.109';
+const BUILD_TIME='2026-12-21 14:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -3294,7 +3294,7 @@ function _setPanelHtml(){
     +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/>`
     +`<label class="set-inp-label" for="setAcctBank" style="margin-top:12px">내 계좌 <span style="font-weight:400;color:var(--label3);font-size:11px">· 공유할 때 복사용</span></label>`
     +`<input id="setAcctBank" class="set-inp" type="text" placeholder="금융기관 (예: 우리은행)" value="${ea(_acctBank)}" onchange="updateMyAccount('bank',this.value)" autocomplete="off"/>`
-    +`<input id="setAcctNum" class="set-inp" type="text" inputmode="numeric" placeholder="계좌번호 (예: 1002-345-678901)" value="${ea(_acctNumber)}" onchange="updateMyAccount('num',this.value)" autocomplete="off" style="margin-top:6px"/>`
+    +`<input id="setAcctNum" class="set-inp" type="text" placeholder="계좌번호 (예: 1002-345-678901)" value="${ea(_acctNumber)}" onchange="updateMyAccount('num',this.value)" autocomplete="off" style="margin-top:6px"/>`
     +`<input id="setAcctHolder" class="set-inp" type="text" placeholder="예금주 (예: 홍길동)" value="${ea(_acctHolder)}" onchange="updateMyAccount('holder',this.value)" autocomplete="off" style="margin-top:6px"/>`
     +`<div class="set-card-note" style="margin-top:6px">복사하면 <b>금융기관 : / 계좌번호 : / 예금주 :</b> 세 줄로 들어가요. 공유 이미지엔 넣지 않아요.</div></div>`;
   // 화면 테마 카드 (시스템/라이트/다크)
