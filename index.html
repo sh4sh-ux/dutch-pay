@@ -177,6 +177,16 @@ svg{display:block;flex-shrink:0;}
 .pin-hint{font-size:11px;color:var(--label3);margin-bottom:8px;}
 .pills{display:flex;flex-wrap:wrap;gap:5px;min-height:20px;}
 .pills-empty{font-size:12px;color:var(--label3);}
+/* 지난 멤버 불러오기 — 참여자 빈 그룹에서만 노출(v8.103). 테마 토큰만=다크 자동 */
+.recall-wrap{margin-top:11px;}
+.recall-lbl{font-size:11px;font-weight:800;color:var(--label3);letter-spacing:.3px;margin:0 0 7px;display:flex;align-items:center;gap:5px;}
+.recall-lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);display:inline-block;}
+.recall-chips{display:flex;flex-wrap:wrap;gap:7px;}
+.recall-chip{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--sep2);border-radius:20px;padding:7px 12px;font-size:12.5px;font-weight:600;background:var(--card);color:var(--label);cursor:pointer;font-family:inherit;transition:border-color .12s;}
+.recall-chip:hover{border-color:var(--blue);}
+.recall-chip:active{transform:scale(.97);}
+.recall-ago{color:var(--label3);font-size:11px;flex-shrink:0;}
+@media(max-width:700px){.recall-wrap{padding:0 16px;}}
 .amt-neg{color:var(--red);}
 .toast-container{position:fixed;top:max(20px,calc(env(safe-area-inset-top,0px) + 12px));bottom:auto;left:50%;transform:translateX(-50%);z-index:700;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:420px;}
 /* 모바일: 상단 헤더(제목)와 겹치지 않게 토스트를 하단 탭바 위로 (v7.39) */
@@ -1902,6 +1912,7 @@ svg{display:block;flex-shrink:0;}
         </div>
         <div class="pin-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div>
         <div class="pills" id="dPills"><span class="pills-empty">이름을 입력하세요</span></div>
+        <div id="dRecall"></div>
       </div>
     </div>
     <div class="items-scroll">
@@ -2034,8 +2045,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.102';
-const BUILD_TIME='2026-12-21 10:30';
+const APP_VERSION='v8.103';
+const BUILD_TIME='2026-12-21 11:10';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -4444,7 +4455,12 @@ function renderAll(skipSave=false){
 }
 
 function _pillHtml(p,i){return `<span class="pill" data-pidx="${i}">${e(p)}<button class="pill-x" aria-label="${e(p)} 삭제" onclick="event.stopPropagation();removePerson(${ja(p)})">${svgX}</button></span>`;}
-function renderPills(){const el=document.getElementById('dPills');if(el){if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else{el.innerHTML=people.map(_pillHtml).join('');_bindPillDrag(el);}}const h=document.getElementById('dPDragHint');if(h)h.hidden=people.length<2;}
+function renderPills(){const el=document.getElementById('dPills');if(el){if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else{el.innerHTML=people.map(_pillHtml).join('');_bindPillDrag(el);}}const h=document.getElementById('dPDragHint');if(h)h.hidden=people.length<2;const rc=document.getElementById('dRecall');if(rc)rc.innerHTML=_recallChipsHtml();}
+// 지난 멤버 불러오기(v8.103) — 참여자 빈 그룹에서만. 다른 그룹의 멤버셋을 최근순·중복제거로 제시, 탭하면 people 채움(덮어쓰기 없음)
+function _recentMemberSets(limit){const seen=new Set();const out=[];const arr=groups.filter(g=>g.id!==currentGroupId&&((g.data&&g.data.people)||[]).length>0).sort((a,b)=>new Date(b.updatedAt||b.createdAt||0)-new Date(a.updatedAt||a.createdAt||0));for(const g of arr){const ppl=(g.data.people||[]).slice();const key=ppl.slice().sort().join('\u0001');if(seen.has(key))continue;seen.add(key);out.push({people:ppl,ts:(g.updatedAt||g.createdAt||null)});if(out.length>=(limit||5))break;}return out;}
+function _agoStr(ts){if(!ts)return'';const d=new Date(ts);if(isNaN(d))return'';const now=new Date();const days=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/86400000);if(days<=0)return'오늘';if(days===1)return'어제';if(days<7)return days+'일 전';if(days<14)return'지난주';if(days<30)return Math.floor(days/7)+'주 전';if(days<365)return Math.floor(days/30)+'개월 전';return Math.floor(days/365)+'년 전';}
+function _recallChipsHtml(){if(people.length)return'';const sets=_recentMemberSets(5);if(!sets.length)return'';const chips=sets.map((s,i)=>`<button type="button" class="recall-chip" onclick="loadRecentMembers(${i})"><span class="recall-ppl">${s.people.map(e).join(' · ')}</span>${s.ts?`<span class="recall-ago">${_agoStr(s.ts)}</span>`:''}</button>`).join('');return`<div class="recall-wrap"><div class="recall-lbl">지난 멤버 불러오기</div><div class="recall-chips">${chips}</div></div>`;}
+function loadRecentMembers(i){if(people.length)return;const sets=_recentMemberSets(5);const s=sets[i];if(!s||!s.people.length)return;people=s.people.slice();_updateAutoNameIfNeeded();renderAll();toast(`${people.length}명 불러옴`,{type:'success'});}
 
 // ── 차수(지출) 순서 변경 모드 (C안: 순서 변경 모드 + 드래그 핸들). 표시 순서(items 배열)만 바꿈 — 계산 무관 ──
 let _reorderMode=false;
@@ -4701,6 +4717,7 @@ function renderMobileBody(){
   // input tab
   let html=`<div class="mob-section" style="margin-bottom:12px;padding:12px 16px;">${_dpHtml(settleDateStart,"updateMeetingDate(this.value)")}</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">참여자</span>${people.length>=2?`<span class="sec-hint-drag">끌어서 순서 변경</span>`:''}</div><div class="mob-pin-wrap"><div class="mob-pin-row"><input id="mPInp" placeholder="홍길동, 홍길순, 아무개"/><button class="mob-add-btn" onclick="mFlush()">추가</button></div><div class="mob-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div></div>`;
   if(people.length){html+=`<div class="mob-pills" id="mPills">${people.map(_pillHtml).join('')}</div>`;}else{html+=`<div class="mob-empty-pills">이름을 입력하세요</div>`;}
+  html+=_recallChipsHtml();
   html+=`</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">지출</span>${items.length>=2?`<button type="button" class="ilist-reorder-btn${_reorderMode?' on':''}" onclick="toggleReorderMode()">${_reorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div id="mItemRows">${items.length?items.map(it=>`<div class="mob-item-row${it.id===selectedId?' sel':''}" onclick="selectItemMob(${it.id})"><div class="mob-item-dot"></div><div class="mob-item-info"><div class="mob-item-name">${e(it.name)||'(이름 없음)'}</div><div class="mob-item-meta">${e(it.payer)||'결제자 미정'}${_payTimeStr(it)?' · '+e(_payTimeStr(it)):''} · ${it.members.length}명</div></div><div class="mob-item-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div></div>`).join(''):'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>'}</div><div class="mob-add-item-row" onclick="addItem()"><div class="mob-add-ic" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><span class="mob-add-txt">지출 추가</span></div><button class="mob-reset-btn" onclick="resetCurrentSettlement()">↺ 이번 정산 초기화</button></div>`;
   el.innerHTML=html;mSetupInput();updateTotals();_updateMobFab();
   {const mp=document.getElementById('mPills');if(mp)_bindPillDrag(mp);}
