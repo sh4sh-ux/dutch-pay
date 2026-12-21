@@ -1730,6 +1730,20 @@ suite('TC40: 동기화 병합이 입금(payments)을 안 지운다 [v8.96]', () 
   });
 });
 
+suite('TC41: 품목 담당자 탭 순환 _loCycleNext [v8.106]', () => {
+  const C=(cur,ppl)=>APP._loCycleNext(cur,ppl);
+  const ppl=['A','B','C'];
+  test("다같이 나눔('') → 첫 사람 A", () => expect(C('',ppl)).toBe('A'));
+  test('A → B', () => expect(C('A',ppl)).toBe('B'));
+  test('B → C', () => expect(C('B',ppl)).toBe('C'));
+  test("마지막 사람 C → 다같이 나눔('') (한 바퀴)", () => expect(C('C',ppl)).toBe(''));
+  test('목록에 없는 현재값 → 첫 사람 A (안전 폴백)', () => expect(C('X',ppl)).toBe('A'));
+  test("참여자 없으면 '' 유지", () => expect(C('',[])).toBe(''));
+  test('한 명이면 다같이 나눔 ↔ 그 사람 왕복', () => {
+    expect(C('',['A'])).toBe('A'); expect(C('A',['A'])).toBe('');
+  });
+});
+
 suite('TC34: 검색 요약 쓴금액 3버킷 _histSpendBreakdown [v8.53]', () => {
   const B=(recs,search)=>APP._histSpendBreakdown(recs,'조상현',search);
   // 사용자 예시: 11,000 결제, 친구 몫 6,000이나 내가 1,000 퉁 → 친구 실부담 5,000 / 나 6,000

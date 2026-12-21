@@ -177,6 +177,16 @@ svg{display:block;flex-shrink:0;}
 .pin-hint{font-size:11px;color:var(--label3);margin-bottom:8px;}
 .pills{display:flex;flex-wrap:wrap;gap:5px;min-height:20px;}
 .pills-empty{font-size:12px;color:var(--label3);}
+/* 지난 멤버 불러오기 — 참여자 빈 그룹에서만 노출(v8.103). 테마 토큰만=다크 자동 */
+.recall-wrap{margin-top:11px;}
+.recall-lbl{font-size:11px;font-weight:800;color:var(--label3);letter-spacing:.3px;margin:0 0 7px;display:flex;align-items:center;gap:5px;}
+.recall-lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);display:inline-block;}
+.recall-chips{display:flex;flex-wrap:wrap;gap:7px;}
+.recall-chip{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--sep2);border-radius:20px;padding:7px 12px;font-size:12.5px;font-weight:600;background:var(--card);color:var(--label);cursor:pointer;font-family:inherit;transition:border-color .12s;}
+.recall-chip:hover{border-color:var(--blue);}
+.recall-chip:active{transform:scale(.97);}
+.recall-ago{color:var(--label3);font-size:11px;flex-shrink:0;}
+@media(max-width:700px){.recall-wrap{padding:0 16px;}}
 .amt-neg{color:var(--red);}
 .toast-container{position:fixed;top:max(20px,calc(env(safe-area-inset-top,0px) + 12px));bottom:auto;left:50%;transform:translateX(-50%);z-index:700;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:420px;}
 /* 모바일: 상단 헤더(제목)와 겹치지 않게 토스트를 하단 탭바 위로 (v7.39) */
@@ -270,6 +280,9 @@ svg{display:block;flex-shrink:0;}
 .chip{border:1px solid var(--sep2);border-radius:20px;padding:6px 13px;font-size:13px;font-weight:500;cursor:pointer;background:var(--card);color:var(--label2);transition:all .12s;}
 .chip.on{border-color:var(--label);background:var(--label);color:var(--bg);}
 .chip.watch{background:#F0EFF8;border-color:#C8C6E0;color:#7070A8;}
+/* 다크 누수 방지 — 하드코딩 밝은 보라가 OS다크/앱다크에서 흰 알약처럼 뜨던 것 (v8.102) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.watch{background:#262633;border-color:#45455c;color:#a6a6e0;}}
+:root[data-theme="dark"] .chip.watch{background:#262633;border-color:#45455c;color:#a6a6e0;}
 .chip-watch-lbl{font-size:10px;font-weight:700;margin-left:2px;}
 .treat-toggle{width:100%;border:1px solid var(--sep2);border-radius:var(--rs);padding:10px 14px;font-size:14px;font-family:inherit;background:var(--card);color:var(--label2);cursor:pointer;text-align:left;transition:all .12s;}
 .treat-toggle.on{border-color:#D47000;background:#FFF8EE;color:#D47000;font-weight:600;}
@@ -307,6 +320,13 @@ svg{display:block;flex-shrink:0;}
 .lo-row{display:flex;align-items:center;gap:8px;}
 .lo-name{flex:1;min-width:0;font-size:12.5px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .lo-amt{color:var(--label3);font-weight:600;font-variant-numeric:tabular-nums;}
+/* 품목 담당자 — 드롭다운 대신 탭 순환 버튼 (v8.106). 테마 토큰·color-mix=다크 자동 */
+.lo-tap{width:100%;text-align:left;border:1px solid var(--sep2);background:var(--card);border-radius:9px;padding:9px 12px;cursor:pointer;font-family:inherit;transition:border-color .12s;}
+.lo-tap.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card));}
+.lo-tap:active{transform:scale(.995);}
+.lo-who{flex-shrink:0;font-size:12px;font-weight:600;color:var(--label3);}
+.lo-who.on{color:var(--blue);font-weight:700;}
+.lo-cyc{flex-shrink:0;color:var(--label3);font-size:13px;margin-left:2px;}
 .lo-sel{appearance:none;-webkit-appearance:none;-moz-appearance:none;flex-shrink:0;max-width:46%;border:1px solid var(--sep2);border-radius:9px;padding:6px 32px 6px 14px;font-size:12px;font-family:inherit;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8E99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--label2);}
 .lo-sel.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234355E8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--blue);font-weight:700;}
 /* 다크모드: --blue가 #7080F5라 하드코딩 파란 쉐브론(#4355E8)과 글자색이 어긋나 보이던 것 — 쉐브론도 #7080F5로 (v8.94) */
@@ -455,6 +475,10 @@ svg{display:block;flex-shrink:0;}
 .pay-diff-badge{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;flex-shrink:0;white-space:nowrap;}
 .pay-diff-badge.pos{background:#EDFAF2;color:var(--green);}
 .pay-diff-badge.neg{background:#FFF0EE;color:var(--red);}
+/* 다크 누수 방지 — 밝은 초록/분홍 배지 배경이 다크에서 흰 배지로 뜨던 것 (v8.102) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .pay-diff-badge.pos{background:#17311f;}:root:not([data-theme="light"]) .pay-diff-badge.neg{background:#3a1f1c;}}
+:root[data-theme="dark"] .pay-diff-badge.pos{background:#17311f;}
+:root[data-theme="dark"] .pay-diff-badge.neg{background:#3a1f1c;}
 .pay-diff-badge.zero{background:var(--fill);color:var(--label3);}
 .pay-sel{flex:1;height:34px;box-sizing:border-box;border:1px solid var(--sep2);border-radius:8px;padding:6px 32px 6px 10px;font-size:13px;font-family:inherit;color:var(--label);background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:12px;outline:none;cursor:pointer;min-width:0;-webkit-appearance:none;appearance:none;}
 .pay-sel:focus{border-color:var(--blue);}
@@ -477,7 +501,14 @@ svg{display:block;flex-shrink:0;}
 .pay-summary-val.neg{color:var(--red);}
 .pay-unpaid-row{flex-direction:column;align-items:flex-start;gap:5px;padding-bottom:12px;}
 .pay-unpaid-chips{display:flex;flex-wrap:wrap;gap:4px;}
-.pay-unpaid-chip{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:500;padding:2px 7px;border-radius:100px;}
+.pay-unpaid-chip{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:500;padding:2px 7px;border-radius:100px;border:none;font-family:inherit;}
+.pay-unpaid-chip.tap{cursor:pointer;}
+.pay-unpaid-chip.tap:active{transform:scale(.95);}
+/* 미입금만 필터 — 완료(resolved) 행 접기 + 비었을 때 안내 (v8.104). :has() iOS 15.4+ 지원 */
+.pm-card.unpaid-only .txn-item[data-resolved="1"]{display:none;}
+.pm-unpaid-empty{display:none;padding:18px 4px;text-align:center;font-size:13px;color:var(--green);font-weight:600;}
+.pm-card.unpaid-only:not(:has(.txn-item[data-resolved="0"])) .pm-unpaid-empty{display:block;}
+.txn-item.pm-flash{animation:pmFlash 1.6s ease-out;}
 .pm-seg-row{display:flex;gap:0;background:var(--fill);border:1px solid var(--sep);border-radius:9px;padding:3px;margin:14px 0 18px;}
 .pm-seg{flex:1;text-align:center;padding:6px 0;font-size:13px;font-weight:500;color:var(--label2);border:none;background:none;border-radius:7px;cursor:pointer;font-family:inherit;transition:all .15s;}
 .pm-seg.on{background:var(--card);color:var(--label);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.16);}
@@ -735,6 +766,9 @@ svg{display:block;flex-shrink:0;}
 .pay-amt{font-size:14px;font-weight:600;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;}
 .adj-chip{font-size:10px;color:var(--blue-txt);background:var(--blue-bg);border:none;border-radius:4px;padding:2px 6px;font-weight:500;flex-shrink:0;font-family:inherit;cursor:pointer;transition:background .1s;display:inline-flex;align-items:center;line-height:1;}
 .adj-chip:hover{background:#D8DBFD;}
+/* 다크 누수 방지 — hover 배경(마우스 기기만) (v8.102) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .adj-chip:hover{background:#363c7a;}}
+:root[data-theme="dark"] .adj-chip:hover{background:#363c7a;}
 .rounder-pop{position:absolute;background:var(--card);border:1px solid var(--sep);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:6px;z-index:200;min-width:160px;max-width:240px;}
 /* 팝오버(차액·아이콘) 투명 백드롭 — 지출 행이 stopPropagation을 해도 어디든 클릭 시 닫히게 (v5.69) */
 .pop-backdrop{position:fixed;inset:0;z-index:199;background:transparent;-webkit-tap-highlight-color:transparent;}
@@ -989,6 +1023,13 @@ svg{display:block;flex-shrink:0;}
 .share-btn-row .share-save-btn{flex:1;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;}
 .share-btn-row.three .share-save-btn{font-size:13px;gap:5px;}
 .share-save-btn.share-save-btn-alt{background:var(--blue-bg);color:var(--blue-txt);}
+/* 내 계좌 복사 버튼 — 공유 화면, 송금 유도. 테마 토큰만=다크 자동 (v8.105) */
+.acct-copy-btn{width:100%;margin-top:8px;border:1px dashed var(--sep2);border-radius:var(--rs);padding:11px 12px;background:var(--card);color:var(--label);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:border-color .12s;}
+.acct-copy-btn:hover{border-color:var(--blue);}
+.acct-copy-btn:active{transform:scale(.99);}
+.acct-copy-ic{flex-shrink:0;}
+.acct-copy-txt{flex-shrink:0;}
+.acct-copy-val{margin-left:auto;color:var(--label3);font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 .share-fallback{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 .share-fallback-card{width:min(420px,100%);max-height:calc(100vh - 40px);overflow-y:auto;padding:18px;border-radius:18px;background:var(--card);box-shadow:0 20px 60px rgba(0,0,0,.28);}
 .share-fallback-title{font-size:17px;font-weight:700;letter-spacing:-.3px;}
@@ -1144,6 +1185,9 @@ svg{display:block;flex-shrink:0;}
 .rc-load-btn{font-size:12px;color:var(--blue);border:none;background:transparent;font-weight:500;padding:8px 6px;cursor:pointer;}
 .rc-load-btn:hover{opacity:.7;}
 .rc-edit-btn{border:1px solid #aab4ff;background:#f4f5ff;border-radius:8px;font-weight:700;padding:6px 9px;}
+/* 다크 누수 방지 — 밝은 파랑 '수정' 버튼이 다크 카드 위 흰 버튼으로 뜨던 것 (v8.102) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rc-edit-btn{border-color:#4a548f;background:#2a2f52;}}
+:root[data-theme="dark"] .rc-edit-btn{border-color:#4a548f;background:#2a2f52;}
 .rc-fix-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#665000;border:1px solid #e1b72f;background:#fff3a6;border-radius:8px;font-weight:700;padding:6px 8px;cursor:pointer;white-space:nowrap;}
 .rc-fix-btn:hover{opacity:.8;}
 .rc-fix-btn.fixed{color:var(--green-txt);border:1px solid #aadcbb;background:var(--green-bg);cursor:pointer;}
@@ -1172,6 +1216,9 @@ svg{display:block;flex-shrink:0;}
 .rc-foot-btns{display:flex;gap:6px;align-items:center;flex-shrink:0;}
 .rc-foot-btns>*{min-width:60px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;text-align:center;border-radius:8px;font-weight:700;padding:6px 8px;font-size:12px;white-space:nowrap;}
 .rc-foot-btns>.rc-load-btn:not(.rc-edit-btn){border:1px solid #d6d9e0;background:#f5f6f8;color:#868c98;}
+/* 다크 누수 방지 — 밝은 회색 foot 버튼이 다크 카드 위 흰 버튼으로 뜨던 것 (v8.102) */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rc-foot-btns>.rc-load-btn:not(.rc-edit-btn){border-color:#3c3c42;background:#2b2b30;color:#9a9aa2;}}
+:root[data-theme="dark"] .rc-foot-btns>.rc-load-btn:not(.rc-edit-btn){border-color:#3c3c42;background:#2b2b30;color:#9a9aa2;}
 .rc-foot-btns>.rc-load-btn:not(.rc-edit-btn) .rc-btn-ico{filter:grayscale(1);opacity:.6;}
 .rc-foot-btns>.rc-del-btn{border:1px solid #f0b2b2;background:var(--red-bg);color:var(--red);}
 .rc-foot-btns .rc-btn-ico{display:inline-flex;align-items:center;}
@@ -1886,6 +1933,7 @@ svg{display:block;flex-shrink:0;}
         </div>
         <div class="pin-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div>
         <div class="pills" id="dPills"><span class="pills-empty">이름을 입력하세요</span></div>
+        <div id="dRecall"></div>
       </div>
     </div>
     <div class="items-scroll">
@@ -2018,8 +2066,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.101';
-const BUILD_TIME='2026-12-15 17:20';
+const APP_VERSION='v8.106';
+const BUILD_TIME='2026-12-21 12:40';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2032,6 +2080,7 @@ const OWNER_NAME_HASH=250938938; // 소유자 이름 해시(djb2·실명 비노�
 function _hashName(s){s=(s||'').trim().normalize('NFC');let x=5381;for(let i=0;i<s.length;i++){x=((x<<5)+x+s.charCodeAt(i))>>>0;}return x;}
 function _isOwnerName(n){const t=(n||'').trim();return !!t&&_hashName(t)===OWNER_NAME_HASH;}
 let _myName=localStorage.getItem('dutchpay_my_name')||'';
+let _myAccount=localStorage.getItem('dutchpay_my_account')||''; // 내 계좌(송금받을 곳) — 공유 화면 '내 계좌 복사'용. 이미지엔 안 넣음(프라이버시) (v8.105)
 let _coupleNames=(()=>{try{return JSON.parse(localStorage.getItem('dutchpay_couple')||'[]');}catch(e){return[];}})();
 let _ownerTapCount=0,_ownerUnlocked=!!localStorage.getItem('dutchpay_owner_unlocked')||_isOwnerName(_myName);
 let _historySearch='';let _histSearchTypedAt=0;
@@ -3231,7 +3280,10 @@ function _setPanelHtml(){
   const nameCard=`<div class="set-card"><div class="set-card-title">내 정보</div>`
     +`<div class="set-card-note" style="margin-top:6px">입금 관리에서 나에게 오는 입금을 이 이름으로 구분해요.</div>`
     +`<label class="set-inp-label" for="setMyNameInp">내 이름</label>`
-    +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/></div>`;
+    +`<input id="setMyNameInp" class="set-inp" type="text" placeholder="설정하기" value="${ea(_myName)}" onchange="updateMyName(this.value)" autocomplete="off"/>`
+    +`<label class="set-inp-label" for="setMyAcctInp" style="margin-top:12px">내 계좌 <span style="font-weight:400;color:var(--label3);font-size:11px">· 공유할 때 복사용</span></label>`
+    +`<input id="setMyAcctInp" class="set-inp" type="text" placeholder="예: 토스뱅크 1000-23-4567890" value="${ea(_myAccount)}" onchange="updateMyAccount(this.value)" autocomplete="off"/>`
+    +`<div class="set-card-note" style="margin-top:6px">공유 화면에서 '내 계좌 복사'로 바로 붙여넣을 수 있어요. 공유 이미지엔 넣지 않아요.</div></div>`;
   // 화면 테마 카드 (시스템/라이트/다크)
   const tm=localStorage.getItem('dutchpay_dark_mode'); const mode=tm==='light'?'light':tm==='dark'?'dark':'system';
   const themeCard=`<div class="set-card"><div class="set-card-title">화면 테마</div>`
@@ -3302,6 +3354,28 @@ function updateMyName(val){
   toast(_myName?`내 이름이 "${_myName}"으로 설정됐어요${(!wasUnlocked&&_ownerUnlocked)?' · 소유자 기능 잠금 해제됨':''}`:'내 이름 설정이 해제됐어요',{type:'success'});
   renderAll();_refreshSetDrawer();
 }
+// 내 계좌 인라인 입력 (v8.105) — 송금받을 계좌, 공유 화면 '내 계좌 복사'용. 계산·잠금 무관
+function updateMyAccount(val){
+  const v=(val||'').trim();
+  if(v===_myAccount)return;
+  _myAccount=v;
+  localStorage.setItem('dutchpay_my_account',_myAccount);
+  toast(_myAccount?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
+  renderAll();try{_refreshSetDrawer();}catch(e){}
+}
+function copyMyAccount(){
+  if(!_myAccount)return;
+  const done=()=>toast('계좌가 복사됐어요 · 붙여넣기 하세요',{type:'success',duration:3000});
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(_myAccount).then(done).catch(()=>_fallbackCopy(_myAccount,done));}
+    else _fallbackCopy(_myAccount,done);
+  }catch(e){_fallbackCopy(_myAccount,done);}
+}
+function _fallbackCopy(txt,done){
+  try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.left='-9999px';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();if(ok&&done)done();else if(!ok)toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
+  catch(e){toast('복사가 안 돼요 — 계좌를 길게 눌러 복사해 주세요',{type:'error'});}
+}
+function _acctCopyBtnHtml(){return _myAccount?`<button type="button" class="acct-copy-btn" onclick="copyMyAccount()"><span class="acct-copy-ic">📋</span><span class="acct-copy-txt">내 계좌 복사</span><span class="acct-copy-val">${e(_myAccount)}</span></button>`:'';}
 function _settingsAction(action){
   const close=()=>closeSetDrawer(),refresh=()=>_refreshSetDrawer();
   if(action==='dbxAction'){if(dbxGetToken()){dbxResolveRoot().then(()=>{syncFromDropbox();hSyncDropbox();});toast('Dropbox 동기화 중...');}else{close();showDbxConnect();}}
@@ -3981,6 +4055,7 @@ function _patchPmRow(key){
   const isGreen=!waived&&pm.done&&(shortWaived||diff===null||diff>=0);
   const isRed=!waived&&!shortWaived&&diff!==null&&diff<0;
   row.classList.toggle('pm-done',isGreen);row.classList.toggle('pm-diff',isRed);row.classList.toggle('pm-waived',waived);
+  item.dataset.resolved=(waived||pm.done)?'1':'0';// 미입금만 필터용 — 요약 미수 판정(_pmEff.resolved=waived||done)과 일치 (v8.104)
   const ic=row.querySelector('.txn-status-ic');
   if(ic){ic.className='txn-status-ic'+(isGreen?' done':isRed?' diff':waived?' waived':'');ic.innerHTML=(pm.done||waived)?svgPayCheck:'';}
   const right=row.querySelector('.txn-right');
@@ -3999,6 +4074,11 @@ function _patchSummary(){
     try{const txns=JSON.parse(el.dataset.txns||'[]');el.innerHTML=_paySummaryBodyHtml(txns);}catch(e){}
   });
 }
+// 전체/미입금만 토글 (v8.104) — 재렌더 없이 제자리 클래스 토글(열린 패널·포커스 보존). 완료 행은 CSS로 접힘
+let _pmUnpaidOnly=false;
+function _pmSetUnpaidOnly(on){_pmUnpaidOnly=!!on;document.querySelectorAll('.pm-card').forEach(c=>c.classList.toggle('unpaid-only',_pmUnpaidOnly));document.querySelectorAll('.pm-unpaid-seg').forEach(r=>{const b=r.querySelectorAll('.pm-seg');if(b[0])b[0].classList.toggle('on',!_pmUnpaidOnly);if(b[1])b[1].classList.toggle('on',_pmUnpaidOnly);});}
+// 미입금 칩 탭 → 그 사람 입금 행 열고 스크롤+강조 (v8.104)
+function _pmJumpTo(key){const item=document.querySelector(`.txn-item[data-pm-key="${CSS.escape(key)}"]`);if(!item)return;if(!item.querySelector('.pay-panel'))togglePaymentPanel(key);item.scrollIntoView({behavior:'smooth',block:'center'});item.classList.remove('pm-flash');void item.offsetWidth;item.classList.add('pm-flash');setTimeout(()=>item.classList.remove('pm-flash'),1600);}
 
 function _groupTxnsByRecipient(txns,ownerName){
   const groups=new Map();
@@ -4038,7 +4118,7 @@ function _txnRowsOwnerHtml(txns){
     const amtCls='txn-amt'+(isGreen?' done-clr':isRed?' neg-clr':'');
     const d=_paymentDisplay(pm,t.amt);const metaParts=waived?['🤝 퉁']:(pm.done?[d.status,...d.meta]:[]);
     const sdiffHtml=(!waived&&!shortWaived&&diff!==null&&diff!==0)?`<div class="txn-sdiff ${diff>0?'pos':'neg'}">${diff>0?'+':''}${fmt(diff)}원</div>`:'<div class="txn-sdiff"></div>';
-    return `<div class="txn-item" data-pm-key="${ea(key)}"><div class="${rowCls}" onclick="togglePaymentPanel('${jsa(key)}')"><div class="${icCls}">${(pm.done||waived)?svgPayCheck:''}</div><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><div class="txn-right"><div class="${amtCls}">${fmt(t.amt)}원</div><div class="txn-pmeta">${e(metaParts.join(' · '))}</div>${sdiffHtml}</div><span class="txn-chev">▼</span></div></div>`;
+    return `<div class="txn-item" data-pm-key="${ea(key)}" data-resolved="${(waived||pm.done)?1:0}"><div class="${rowCls}" onclick="togglePaymentPanel('${jsa(key)}')"><div class="${icCls}">${(pm.done||waived)?svgPayCheck:''}</div><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><div class="txn-right"><div class="${amtCls}">${fmt(t.amt)}원</div><div class="txn-pmeta">${e(metaParts.join(' · '))}</div>${sdiffHtml}</div><span class="txn-chev">▼</span></div></div>`;
   }).join('');
 }
 
@@ -4053,9 +4133,9 @@ function _paySummaryBodyHtml(txns){
   const totalBilled=eff.reduce((s,x)=>s+x.e.billedEff,0);
   const totalReceived=eff.reduce((s,x)=>s+x.e.receivedEff,0);
   const net=totalReceived-totalBilled;
-  const unpaid=eff.filter(x=>!x.e.resolved).map(x=>x.t.from);
+  const unpaid=eff.filter(x=>!x.e.resolved).map(x=>({n:x.t.from,key:_txnKey(x.t.from,x.t.to)}));
   const anyWaived=eff.some(x=>x.e.waived);
-  const unpaidHtml=unpaid.length?unpaid.map(p=>`<span class="pay-unpaid-chip">${e(p)}</span>`).join(''):`<span style="font-size:12px;color:var(--green)">${anyWaived?'모두 정리됨 ✓':'모두 입금완료 ✓'}</span>`;
+  const unpaidHtml=unpaid.length?unpaid.map(u=>`<button type="button" class="pay-unpaid-chip tap" onclick="_pmJumpTo('${jsa(u.key)}')">${e(u.n)}</button>`).join(''):`<span style="font-size:12px;color:var(--green)">${anyWaived?'모두 정리됨 ✓':'모두 입금완료 ✓'}</span>`;
   return `<div class="pay-summary-row"><span class="pay-summary-lbl">총 청구액</span><span class="pay-summary-val">${fmt(totalBilled)}원</span></div><div class="pay-summary-row"><span class="pay-summary-lbl">총 실수령액</span><span class="pay-summary-val${totalReceived>0?' pos':''}">${fmt(totalReceived)}원</span></div><div class="pay-summary-row"><span class="pay-summary-lbl">순 차액</span><span class="pay-summary-val ${net>0?'pos':net<0?'neg':''}">${net>0?'+':''}${fmt(net)}원</span></div><div class="pay-summary-row pay-unpaid-row"><span class="pay-summary-lbl">미입금자</span><div class="pay-unpaid-chips">${unpaidHtml}</div></div>`;
 }
 
@@ -4147,7 +4227,10 @@ function _pmCurrentHtml(txns,opts){
   // 정산결과 탭과 동일한 한 줄(저장 2/3 + 잠김 1/3) 저장/잠금 버튼으로 통일 (v8.37)
   const saveBtn=_histSaveBtnHtml();
   if(!txns.length)return '<div class="empty" style="padding:40px 0"><div class="empty-icon">'+svgEmpty+'</div><p>정산할 입금 내역이 없어요</p></div>'+(hasItems?saveBtn+dbxBtn:'');
-  return _paySummaryHtml(txns,opts.hideSummaryTitle)+'<div class="pay-section-title" style="margin-top:18px">입금 내역</div><div class="txn-card pm-card">'+_txnRowsOwnerHtml(txns)+'</div>'+saveBtn+dbxBtn;
+  // 전체/미입금만 토글 — 인원 2명+일 때만(1명이면 불필요). 제자리 클래스 토글로 완료 행 접기 (v8.104)
+  const seg=txns.length>=2?`<div class="pm-seg-row pm-unpaid-seg" style="margin:12px 0 10px"><button class="pm-seg${!_pmUnpaidOnly?' on':''}" onclick="_pmSetUnpaidOnly(false)">전체</button><button class="pm-seg${_pmUnpaidOnly?' on':''}" onclick="_pmSetUnpaidOnly(true)">미입금만</button></div>`:'';
+  const cardCls='txn-card pm-card'+((_pmUnpaidOnly&&txns.length>=2)?' unpaid-only':'');
+  return _paySummaryHtml(txns,opts.hideSummaryTitle)+'<div class="pay-section-title" style="margin-top:18px">입금 내역</div>'+seg+`<div class="${cardCls}">`+_txnRowsOwnerHtml(txns)+'<div class="pm-unpaid-empty">미입금자가 없어요 ✓</div></div>'+saveBtn+dbxBtn;
 }
 
 function togglePmMonth(ymId){
@@ -4428,7 +4511,12 @@ function renderAll(skipSave=false){
 }
 
 function _pillHtml(p,i){return `<span class="pill" data-pidx="${i}">${e(p)}<button class="pill-x" aria-label="${e(p)} 삭제" onclick="event.stopPropagation();removePerson(${ja(p)})">${svgX}</button></span>`;}
-function renderPills(){const el=document.getElementById('dPills');if(el){if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else{el.innerHTML=people.map(_pillHtml).join('');_bindPillDrag(el);}}const h=document.getElementById('dPDragHint');if(h)h.hidden=people.length<2;}
+function renderPills(){const el=document.getElementById('dPills');if(el){if(!people.length){el.innerHTML='<span class="pills-empty">이름을 입력하세요</span>';}else{el.innerHTML=people.map(_pillHtml).join('');_bindPillDrag(el);}}const h=document.getElementById('dPDragHint');if(h)h.hidden=people.length<2;const rc=document.getElementById('dRecall');if(rc)rc.innerHTML=_recallChipsHtml();}
+// 지난 멤버 불러오기(v8.103) — 참여자 빈 그룹에서만. 다른 그룹의 멤버셋을 최근순·중복제거로 제시, 탭하면 people 채움(덮어쓰기 없음)
+function _recentMemberSets(limit){const seen=new Set();const out=[];const arr=groups.filter(g=>g.id!==currentGroupId&&((g.data&&g.data.people)||[]).length>0).sort((a,b)=>new Date(b.updatedAt||b.createdAt||0)-new Date(a.updatedAt||a.createdAt||0));for(const g of arr){const ppl=(g.data.people||[]).slice();const key=ppl.slice().sort().join('\u0001');if(seen.has(key))continue;seen.add(key);out.push({people:ppl,ts:(g.updatedAt||g.createdAt||null)});if(out.length>=(limit||5))break;}return out;}
+function _agoStr(ts){if(!ts)return'';const d=new Date(ts);if(isNaN(d))return'';const now=new Date();const days=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/86400000);if(days<=0)return'오늘';if(days===1)return'어제';if(days<7)return days+'일 전';if(days<14)return'지난주';if(days<30)return Math.floor(days/7)+'주 전';if(days<365)return Math.floor(days/30)+'개월 전';return Math.floor(days/365)+'년 전';}
+function _recallChipsHtml(){if(people.length)return'';const sets=_recentMemberSets(5);if(!sets.length)return'';const chips=sets.map((s,i)=>`<button type="button" class="recall-chip" onclick="loadRecentMembers(${i})"><span class="recall-ppl">${s.people.map(e).join(' · ')}</span>${s.ts?`<span class="recall-ago">${_agoStr(s.ts)}</span>`:''}</button>`).join('');return`<div class="recall-wrap"><div class="recall-lbl">지난 멤버 불러오기</div><div class="recall-chips">${chips}</div></div>`;}
+function loadRecentMembers(i){if(people.length)return;const sets=_recentMemberSets(5);const s=sets[i];if(!s||!s.people.length)return;people=s.people.slice();_updateAutoNameIfNeeded();renderAll();toast(`${people.length}명 불러옴`,{type:'success'});}
 
 // ── 차수(지출) 순서 변경 모드 (C안: 순서 변경 모드 + 드래그 핸들). 표시 순서(items 배열)만 바꿈 — 계산 무관 ──
 let _reorderMode=false;
@@ -4685,6 +4773,7 @@ function renderMobileBody(){
   // input tab
   let html=`<div class="mob-section" style="margin-bottom:12px;padding:12px 16px;">${_dpHtml(settleDateStart,"updateMeetingDate(this.value)")}</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">참여자</span>${people.length>=2?`<span class="sec-hint-drag">끌어서 순서 변경</span>`:''}</div><div class="mob-pin-wrap"><div class="mob-pin-row"><input id="mPInp" placeholder="홍길동, 홍길순, 아무개"/><button class="mob-add-btn" onclick="mFlush()">추가</button></div><div class="mob-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div></div>`;
   if(people.length){html+=`<div class="mob-pills" id="mPills">${people.map(_pillHtml).join('')}</div>`;}else{html+=`<div class="mob-empty-pills">이름을 입력하세요</div>`;}
+  html+=_recallChipsHtml();
   html+=`</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">지출</span>${items.length>=2?`<button type="button" class="ilist-reorder-btn${_reorderMode?' on':''}" onclick="toggleReorderMode()">${_reorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div id="mItemRows">${items.length?items.map(it=>`<div class="mob-item-row${it.id===selectedId?' sel':''}" onclick="selectItemMob(${it.id})"><div class="mob-item-dot"></div><div class="mob-item-info"><div class="mob-item-name">${e(it.name)||'(이름 없음)'}</div><div class="mob-item-meta">${e(it.payer)||'결제자 미정'}${_payTimeStr(it)?' · '+e(_payTimeStr(it)):''} · ${it.members.length}명</div></div><div class="mob-item-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div></div>`).join(''):'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>'}</div><div class="mob-add-item-row" onclick="addItem()"><div class="mob-add-ic" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><span class="mob-add-txt">지출 추가</span></div><button class="mob-reset-btn" onclick="resetCurrentSettlement()">↺ 이번 정산 초기화</button></div>`;
   el.innerHTML=html;mSetupInput();updateTotals();_updateMobFab();
   {const mp=document.getElementById('mPills');if(mp)_bindPillDrag(mp);}
@@ -4986,12 +5075,15 @@ function _lineOwnerEditorHtml(it){
   const map=it.lineOwner||{}; const seen=new Set();
   const rows=lines.map(r=>{const nm=(r.name||'').trim();if(!nm||seen.has(nm))return'';seen.add(nm);
     const a=_receiptNum(r.amount);const who=map[nm]||'';
-    const opts=['<option value="">다같이 나눔</option>'].concat(people.map(p=>`<option value="${ea(p)}"${who===p?' selected':''}>${e(p)} 전담</option>`)).join('');
-    return `<div class="lo-row"><span class="lo-name">${e(nm)}${a!==null?` <span class="lo-amt">${fmt(a)}원</span>`:''}</span><select class="lo-sel${who?' on':''}" onchange="setLineOwner(${it.id},${ja(nm)},this.value)">${opts}</select></div>`;}).join('');
+    const ownLabel=who?`<span class="lo-who on">🙋 ${e(who)}</span>`:`<span class="lo-who">다같이 나눔</span>`;
+    return `<button type="button" class="lo-row lo-tap${who?' on':''}" onclick="cycleLineOwner(${it.id},${ja(nm)})"><span class="lo-name">${e(nm)}${a!==null?` <span class="lo-amt">${fmt(a)}원</span>`:''}</span>${ownLabel}<span class="lo-cyc" aria-hidden="true">↻</span></button>`;}).join('');
   if(!rows)return'';
-  return `<div class="field-g editor-span-2 lo-sec"><div class="field-lbl">🙋 품목별 담당자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">특정 메뉴를 한 사람이 전액 부담 (나머지는 참여자끼리)</span></div><div class="lo-lines">${rows}</div></div>`;
+  return `<div class="field-g editor-span-2 lo-sec"><div class="field-lbl">🙋 품목별 담당자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">탭하면 담당자가 바뀌어요 · 다같이 나눔 → 한 사람 전담</span></div><div class="lo-lines">${rows}</div></div>`;
 }
 function setLineOwner(id,name,who){const it=items.find(i=>i.id===id);if(!it)return;if(_justAddedId===id)_justAddedId=null;if(!it.lineOwner)it.lineOwner={};if(who)it.lineOwner[name]=who;else delete it.lineOwner[name];if(!Object.keys(it.lineOwner).length)delete it.lineOwner;saveState();renderAll();const sheet=document.getElementById('mSheet');if(sheet&&sheet.classList.contains('open'))renderSheetBody(id);}
+// 담당자 탭 순환 (v8.106) — 순서: 다같이 나눔('') → people 순 → 다시 다같이 나눔. 저장·계산은 setLineOwner 재사용(불변)
+function _loCycleNext(current,ppl){const order=[''].concat(ppl||[]);let i=order.indexOf(current||'');if(i<0)i=0;return order[(i+1)%order.length];}
+function cycleLineOwner(id,name){const it=items.find(i=>i.id===id);if(!it)return;const cur=(it.lineOwner&&it.lineOwner[name])||'';setLineOwner(id,name,_loCycleNext(cur,people));}
 // 영수증 합계(금액 반영)는 영수증 입력 바로 아래 인라인 유지, 차액부담자·술값제외·품목담당자는 '고급 설정'으로 접음 (v8.100)
 function _receiptDerivedHtml(it){return _receiptSummaryHtml(it);}
 function _advDerivedHtml(it){return _lineOwnerEditorHtml(it)+_alcoholEditorHtml(it);}
@@ -6448,7 +6540,7 @@ function fbxAccountName(){try{const a=JSON.parse(localStorage.getItem(FBX_ACCOUN
 // 백업 묶음 만들기 (순수 함수 — test 가능): 이 기기의 내 작업 데이터만 담는다
 function _fbxBuildPayload(){
   return {app:'dutchpay',kind:'friend-backup',v:2,savedAt:new Date().toISOString(),
-    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||''}};
+    data:{main:localStorage.getItem(STORAGE_KEY)||'',history:localStorage.getItem(HISTORY_KEY)||'',couple:localStorage.getItem('dutchpay_couple')||'',myName:localStorage.getItem('dutchpay_my_name')||'',myAccount:localStorage.getItem('dutchpay_my_account')||''}};
 }
 // 복원 적용 (순수 함수 — test 가능): 유효한 묶음이면 로컬에 써 넣고 true, 아니면 false
 function _fbxApplyPayload(obj){
@@ -6460,9 +6552,10 @@ function _fbxApplyPayload(obj){
   if(typeof d.history==='string'&&d.history){try{if(Array.isArray(JSON.parse(d.history)))localStorage.setItem(HISTORY_KEY,d.history);}catch(e3){}}  // 기록보관함(v2+, 선택)
   if(typeof d.couple==='string'&&d.couple)localStorage.setItem('dutchpay_couple',d.couple);
   if(typeof d.myName==='string')localStorage.setItem('dutchpay_my_name',d.myName);
+  if(typeof d.myAccount==='string')localStorage.setItem('dutchpay_my_account',d.myAccount);
   return true;
 }
-function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'');}
+function _fbxPayloadHash(){const p=_fbxBuildPayload();return (p.data.main||'')+'|'+(p.data.history||'')+'|'+(p.data.couple||'')+'|'+(p.data.myName||'')+'|'+(p.data.myAccount||'');}
 async function _fbxRefreshToken(){
   const refresh=localStorage.getItem(FBX_REFRESH);if(!refresh)return null;
   try{const res=await _dbxFetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:FBX_APP_KEY})});const data=await res.json();if(data.access_token){localStorage.setItem(FBX_TOKEN,data.access_token);return data.access_token;}return null;}catch(e2){return null;}
@@ -7135,8 +7228,9 @@ function _openShareFallback(blob,file,filename){document.querySelector('.share-f
 function _shareBtnsHtml(savedBadge){
   const rc=items.filter(it=>+it.amount!==0&&getReceiptSrc(it)).length;
   const detail=`<button class="share-save-btn share-save-btn-alt" onclick="saveFullDetailToDropbox()" title="전체 매장과 품목 상세를 Dropbox에 저장">${svgShare} 상세 이미지</button>`;
-  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${savedBadge}</div>`;
-  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${savedBadge}</div>`;
+  const acct=_acctCopyBtnHtml();
+  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${acct}${savedBadge}</div>`;
+  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${acct}${savedBadge}</div>`;
 }
 // 첨부 영수증 사진들을 공유용 File 배열로 수집 (idb/data→blob, http→fetch best-effort)
 async function _gatherReceiptFiles(){
