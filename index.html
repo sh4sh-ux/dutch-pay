@@ -2066,8 +2066,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.109';
-const BUILD_TIME='2026-12-21 14:40';
+const APP_VERSION='v8.110';
+const BUILD_TIME='2026-12-22 09:30';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2085,6 +2085,7 @@ let _acctBank=localStorage.getItem('dutchpay_acct_bank')||'';
 let _acctNumber=localStorage.getItem('dutchpay_acct_number')||'';
 let _acctHolder=localStorage.getItem('dutchpay_acct_holder')||'';
 (function(){const old=localStorage.getItem('dutchpay_my_account')||'';if(old&&!_acctBank&&!_acctNumber&&!_acctHolder){_acctNumber=old;localStorage.setItem('dutchpay_acct_number',old);}})(); // v8.105 단일 자유텍스트 → 계좌번호 칸으로 1회 이전
+let _acctTs=+(localStorage.getItem('dutchpay_acct_ts')||0); // v8.110 계좌 변경 시각(기기 간 LWW 동기화용)
 let _coupleNames=(()=>{try{return JSON.parse(localStorage.getItem('dutchpay_couple')||'[]');}catch(e){return[];}})();
 let _ownerTapCount=0,_ownerUnlocked=!!localStorage.getItem('dutchpay_owner_unlocked')||_isOwnerName(_myName);
 let _historySearch='';let _histSearchTypedAt=0;
@@ -2567,7 +2568,7 @@ async function syncToDropbox(expectedRev=_dbxMainRev){
     syncCurrentToGroup();
     await _flushReceiptUploads();
     await _flushReceiptDeletes();
-    const result=await _dbxUploadMain(dbxGetToken(),JSON.stringify({version:2,groups,currentGroupId,deletedGroups,coupleNames:_coupleNames||[],syncedAt:new Date().toISOString()}),expectedRev);
+    const result=await _dbxUploadMain(dbxGetToken(),JSON.stringify({version:2,groups,currentGroupId,deletedGroups,coupleNames:_coupleNames||[],acct:{bank:_acctBank,number:_acctNumber,holder:_acctHolder,ts:_acctTs},syncedAt:new Date().toISOString()}),expectedRev);
     if(result.ok){
       _dbxMainRev=result.rev||_dbxMainRev;
       localStorage.setItem(DBX_LASTSYNC_MAIN,new Date().toISOString());
@@ -2593,6 +2594,11 @@ async function syncFromDropbox(){
     _dbxMainRev=downloaded.rev||'';
     if(!remote||!Array.isArray(remote.groups)||!remote.groups.length){await syncToDropbox();return;}
     if(remote.coupleNames?.length&&!localStorage.getItem('dutchpay_couple')){_coupleNames=remote.coupleNames;localStorage.setItem('dutchpay_couple',JSON.stringify(_coupleNames));}
+    // v8.110 내 계좌 동기화 — LWW(더 최신 ts가 이김). 계좌는 기기-로컬이나 소유자 본인 기기 간엔 자동 전파.
+    if(remote.acct&&typeof remote.acct==='object'&&(+remote.acct.ts||0)>_acctTs){
+      _acctBank=remote.acct.bank||'';_acctNumber=remote.acct.number||'';_acctHolder=remote.acct.holder||'';_acctTs=+remote.acct.ts||0;
+      localStorage.setItem('dutchpay_acct_bank',_acctBank);localStorage.setItem('dutchpay_acct_number',_acctNumber);localStorage.setItem('dutchpay_acct_holder',_acctHolder);localStorage.setItem('dutchpay_acct_ts',String(_acctTs));
+    }
 
     // 삭제 툼스톤 병합 (양쪽 tombstone 합집합)
     const mergedDeleted={...deletedGroups,...(remote.deletedGroups||{})};
@@ -3376,6 +3382,8 @@ function updateMyAccount(which,val){
   else if(which==='num'){if(v===_acctNumber)return;_acctNumber=v;localStorage.setItem('dutchpay_acct_number',v);}
   else if(which==='holder'){if(v===_acctHolder)return;_acctHolder=v;localStorage.setItem('dutchpay_acct_holder',v);}
   else return;
+  _acctTs=Date.now();localStorage.setItem('dutchpay_acct_ts',String(_acctTs)); // v8.110 LWW
+  try{if(dbxGetToken())_scheduleSyncToDropbox();}catch(e){} // v8.110 계좌도 소유자 Dropbox에 동기화
   toast(_hasMyAccount()?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
   renderAll();try{_refreshSetDrawer();}catch(e){}
 }
