@@ -25,7 +25,9 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.110** (2026-12-22) — 작업 브랜치
+**v8.111** (2026-12-22) — 작업 브랜치
+
+> **[버그·표시·UX] 설정 '내 계좌' 입력칸 이중 테두리 제거 + 필드 간 이동 시 포커스 끊김 수정(v8.111)**: 사용자 — ①예금주 칸에 테두리가 두 겹(이중테두리) ②탭했을 때 금융기관·계좌번호·예금주로 이동해야 하는데 바로 저장됨. **①이중 테두리(v6.76 `.pay-inp`와 동일 유형)**: 전역 `input:focus-visible{outline:2px solid blue;offset:2px}`(96줄)가 `.set-inp` 자체 `:focus{border-color:blue}`(843줄)와 겹쳐 파란 선이 두 겹으로 보였음. `.set-inp`가 opt-out 목록(99줄)에 빠져 있던 것 → `.set-inp:focus-visible{outline:none}` 추가(자체 border만). **②포커스 끊김**: `updateMyAccount`가 필드 blur(onchange)마다 `_refreshSetDrawer()`로 드로어 입력칸을 통째 다시 그려, 다음 칸을 탭한 포커스가 파괴됨(키보드 닫힘·탭 유실) → `_refreshSetDrawer()` 호출 제거(계좌 복사 버튼은 공유 화면이라 `renderAll`이 갱신·드로어엔 계좌값 조건부 요소 없음, 안전). **표시·상호작용 전용·계산 전혀 무관**(computeShares 등 안 건드림) → test **276 통과**(불변). 헤드리스(`.set-inp` 포커스 시 box-shadow/outline 없음·자체 border만 / updateMyAccount 소스에 `_refreshSetDrawer` 없음 / 세 칸 순차 입력 후 전부 값 보존·콘솔0).
 
 > **[동기화] 내 계좌 3필드를 소유자 Dropbox 동기화에 포함 — 기기 간 자동 전파(v8.110)**: 사용자 — "데스크탑에 기록하면 다른기기에서도 다 쓸 수 있는거야?" → "으응"(계좌도 동기화 추가 승인). **배경**: 계좌 3필드(`dutchpay_acct_bank/number/holder`)는 기기-로컬이라 Dropbox 동기화 대상이 아니었음 → 데스크탑에서 넣어도 폰엔 안 떴음(백업·복원으론 전파됐으나 수동). **수정**: 소유자 Dropbox 메인 동기화 payload에 `acct:{bank,number,holder,ts}` 추가. 신설 `_acctTs`(localStorage `dutchpay_acct_ts`), `updateMyAccount`가 변경 시 `_acctTs=Date.now()` + `_scheduleSyncToDropbox()`(토큰 있을 때). `syncFromDropbox` pull에서 **LWW**(`remote.acct.ts>_acctTs`면 remote 채택) — coupleNames의 'apply if empty'와 달리 **편집도 기기 간 전파**(더 최신 ts가 이김). **프라이버시 불변**: 계좌는 여전히 공유 이미지엔 안 들어가고(소유자 본인 Dropbox만), 친구 백업(fbx/gbx)에도 그대로 포함. **계산 전혀 무관**(computeShares 등 안 건드림) → test **276 통과**(불변). 동기화 데이터 추가라 헤드리스로 LWW 로직 검증(신 ts remote 채택·구 ts 무시·payload에 acct 포함·업로드 스케줄). (하이픈 입력 수정 v8.109와 연속 작업.)
 
