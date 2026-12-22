@@ -841,6 +841,7 @@ svg{display:block;flex-shrink:0;}
 .set-inp-label{display:block;font-size:12px;font-weight:600;color:var(--label2);margin:12px 0 7px;}
 .set-inp{width:100%;min-height:44px;box-sizing:border-box;border:1px solid var(--sep2);border-radius:11px;padding:11px 14px;font-size:15px;font-weight:500;background:var(--fill2);color:var(--label);outline:none;font-family:inherit;}
 .set-inp:focus{border-color:var(--blue);background:var(--card);}
+.set-inp:focus-visible{outline:none;} /* 자체 파란 border만 — 전역 focus-visible 아웃라인(line 96)이 겹쳐 이중선 보이던 것 제거 (v8.111, v6.76 .pay-inp와 동일) */
 .set-inp::placeholder{color:var(--label3);font-weight:400;}
 /* 테마 세그먼트 */
 .set-seg{display:flex;gap:6px;margin-top:10px;background:var(--fill2);border:1px solid var(--sep);border-radius:12px;padding:4px;}
@@ -2066,8 +2067,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.110';
-const BUILD_TIME='2026-12-22 09:30';
+const APP_VERSION='v8.111';
+const BUILD_TIME='2026-12-22 10:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -3385,7 +3386,9 @@ function updateMyAccount(which,val){
   _acctTs=Date.now();localStorage.setItem('dutchpay_acct_ts',String(_acctTs)); // v8.110 LWW
   try{if(dbxGetToken())_scheduleSyncToDropbox();}catch(e){} // v8.110 계좌도 소유자 Dropbox에 동기화
   toast(_hasMyAccount()?'내 계좌가 저장됐어요':'내 계좌 설정이 해제됐어요',{type:'success'});
-  renderAll();try{_refreshSetDrawer();}catch(e){}
+  renderAll();
+  // _refreshSetDrawer() 호출 안 함 — 드로어 입력칸을 통째로 다시 그리면 다음 칸으로 탭한 포커스가 끊김(v8.111).
+  // 계좌 복사 버튼(공유 화면)은 renderAll이 갱신하고, 드로어엔 계좌값에 따라 바뀌는 요소가 없음.
 }
 function copyMyAccount(){
   const txt=_myAccountText();
