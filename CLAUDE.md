@@ -25,7 +25,11 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.108** (2026-12-21) — 작업 브랜치
+**v8.110** (2026-12-22) — 작업 브랜치
+
+> **[동기화] 내 계좌 3필드를 소유자 Dropbox 동기화에 포함 — 기기 간 자동 전파(v8.110)**: 사용자 — "데스크탑에 기록하면 다른기기에서도 다 쓸 수 있는거야?" → "으응"(계좌도 동기화 추가 승인). **배경**: 계좌 3필드(`dutchpay_acct_bank/number/holder`)는 기기-로컬이라 Dropbox 동기화 대상이 아니었음 → 데스크탑에서 넣어도 폰엔 안 떴음(백업·복원으론 전파됐으나 수동). **수정**: 소유자 Dropbox 메인 동기화 payload에 `acct:{bank,number,holder,ts}` 추가. 신설 `_acctTs`(localStorage `dutchpay_acct_ts`), `updateMyAccount`가 변경 시 `_acctTs=Date.now()` + `_scheduleSyncToDropbox()`(토큰 있을 때). `syncFromDropbox` pull에서 **LWW**(`remote.acct.ts>_acctTs`면 remote 채택) — coupleNames의 'apply if empty'와 달리 **편집도 기기 간 전파**(더 최신 ts가 이김). **프라이버시 불변**: 계좌는 여전히 공유 이미지엔 안 들어가고(소유자 본인 Dropbox만), 친구 백업(fbx/gbx)에도 그대로 포함. **계산 전혀 무관**(computeShares 등 안 건드림) → test **276 통과**(불변). 동기화 데이터 추가라 헤드리스로 LWW 로직 검증(신 ts remote 채택·구 ts 무시·payload에 acct 포함·업로드 스케줄). (하이픈 입력 수정 v8.109와 연속 작업.)
+
+> **[버그·모바일] 계좌번호 입력칸 숫자 키패드 제거 — 하이픈·문자 입력 가능(v8.109)**: 사용자 — "모바일에서는 하이픈 든 계좌번호(예: 010-1234-5678) 입력이 안 되는거야??"(아이폰에서 계좌번호 칸에 숫자 키패드만 떠 하이픈(-) 키가 없었음). **원인**: v8.105~108에서 `setAcctNum` 입력에 `inputmode="numeric"`을 걸어 모바일이 숫자 전용 키패드를 띄움 → 하이픈·토스/카카오 계좌 같은 문자가 안 쳐짐. **수정**: `setAcctNum`에서 `inputmode="numeric"` 제거(`type="text"` 유지) → 일반 키보드로 하이픈·문자 입력 가능. 입력칸 1곳·속성 1개 제거(HTML)·표시 전용·계산 전혀 무관(computeShares 등 안 건드림), test **276 통과**(불변). (계좌 동기화 질문은 별도 — 계좌는 기기-로컬이라 Dropbox 자동 동기화 대상 아님, 백업엔 포함.)
 
 > **[버그·기능·동기화] 이번 정산 초기화 완전 백지화(수정 모드 종료) + 내 계좌 3필드·3줄 복사 + 동기화 빈 충돌 자동 해결(v8.108)**: 사용자 — ①"이번 정산 초기화 눌러도 완전 백지화가 안 될 때가 있다·기록보관함에서 불러와서 그런가" ②"내 계좌 복사를 금융기관/계좌번호/예금주 3줄로" ③(앞서) 빈 충돌 창이 사소하게 뜨는 것 자동 해결. **①초기화 버그(근본)**: `resetCurrentSettlement`가 people·items·payments는 비웠지만 **수정 모드 플래그(`_loadedHistId`/`_editingFixedSourceId`/`_editPrevGroupId`)를 안 지워서**, 기록보관함에서 불러와 '수정 중'일 때 초기화하면 **임시 수정 그룹만 비워지고 '수정 중' 하단 바·수정 저장 경로가 그대로 남아** 완전 백지화가 안 됐음(사용자 지적과 정확히 일치). → 초기화 맨 앞에 세 플래그 `null` 추가(renderAll이 `_refreshEditBanner` 호출→바 제거). 헤드리스(수정 모드 진입 banner有→초기화 후 people0·items0·payments0·플래그 전부 null·banner 사라짐·합계0 / 일반 초기화 회귀 없음·콘솔0). **②내 계좌 3필드**: v8.105 단일 자유텍스트를 **금융기관·계좌번호·예금주 3입력**으로. localStorage `dutchpay_acct_bank/number/holder`(기기-로컬), v8.105 단일값은 계좌번호 칸으로 1회 이전. 신설 `_myAccountText(bank,num,holder)`(선택 인자=test 가능)가 **`금융기관 : 우리은행\n계좌번호 : 010-...\n예금주 : 홍길동`** 3줄(빈 필드는 줄 생략) 생성, `copyMyAccount`가 복사. 공유 버튼 미리보기는 `은행 계좌번호` 압축. 친구 백업(fbx/gbx)에 3필드 추가(구버전 `myAccount` 호환). **이미지 미포함 유지**(canvas가 acct 참조0·grep). **③동기화 빈 충돌 자동 해결**: `syncFromDropbox` 충돌 감지 시 신설 순수함수 `_scEmptyResolve(lItems,rItems)`로 — 한쪽이 0건이면 충돌 창 없이 내용 있는 쪽 채택(로컬 빔→리모트, 리모트 빔→로컬, 둘 다 빔→로컬), 둘 다 내용 있을 때만 `'ask'`(충돌 창). 비어 있는 쪽은 버려도 0건이라 손실 없음. **test**(②③ 순수함수) — 신설 **TC42 5케이스**(빈 충돌 해결: ask/local/remote/둘다빔/undefined)·**TC43 3케이스**(3줄 형식·빈 필드 생략·전부 빔) → **276 통과**. 계산 무관(초기화·계좌·충돌판정은 저장/표시/동기화 경로). 헤드리스 전부 검증·콘솔0.
 
@@ -360,7 +364,8 @@ favicon.png / icons/  — 아이콘
 | `dutchpay_autobackups` | 자동 백업 슬롯 (`AUTO_BACKUP_KEY`) |
 | `dutchpay_sync_hashes` | 그룹별 동기화 해시 (`SYNC_HASHES_KEY`) |
 | `dutchpay_my_name` | 소유자 이름 (조상현) — 수금 필터 기준 |
-| `dutchpay_acct_bank` / `_number` / `_holder` | 내 계좌 — 금융기관·계좌번호·예금주 3필드. 공유 화면 '내 계좌 복사'로 3줄 복사. 기기-로컬, 이미지엔 미포함 (v8.107, v8.105 단일 `dutchpay_my_account`에서 이전) |
+| `dutchpay_acct_bank` / `_number` / `_holder` | 내 계좌 — 금융기관·계좌번호·예금주 3필드. 공유 화면 '내 계좌 복사'로 3줄 복사. 이미지엔 미포함. **소유자 Dropbox 동기화 포함(v8.110)**·친구 백업(fbx/gbx) 포함 (v8.107, v8.105 단일 `dutchpay_my_account`에서 이전) |
+| `dutchpay_acct_ts` | 내 계좌 마지막 변경 시각(ms) — 기기 간 LWW 동기화 기준 (v8.110) |
 | `dutchpay_couple` | 커플 이름 배열 `["김영석","이종현"]` — 공유 이미지 합산 |
 | `dutchpay_owner_unlocked` | ⋯ 메뉴 잠금 해제 여부 |
 | `dutchpay_dark_mode` | 다크 모드 설정 |
@@ -418,6 +423,7 @@ groups = [{
   version: 2,
   groups, currentGroupId, deletedGroups,
   coupleNames: _coupleNames,  // v4.20+
+  acct: {bank,number,holder,ts},  // v8.110 — 내 계좌 3필드, LWW(ts 최신 우선)
   syncedAt
 }
 ```
