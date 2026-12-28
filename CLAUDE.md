@@ -25,7 +25,11 @@ favicon.png / icons/  — 아이콘
 ```
 
 ## 현재 버전
-**v8.111** (2026-12-22) — 작업 브랜치
+**v8.112** (2026-12-28) — 작업 브랜치
+
+> **[버그·동기화·잠금] 기록보관함 잠금 버튼이 노란 '잠금'인데 누르면 "이미 잠긴 기록"이던 것 — 동기화/하이드레이트가 잠긴 상태를 열린 드로어에 반영 안 하던 갭(v8.112)**: 사용자 — "기록보관함에서 잠금버튼이 노란색이길래 눌렀더니 이미 잠긴 기록이라고 나오더라". **근본원인(v7.58~61과 동류의 상태-표시 불일치)**: 카드 잠금 버튼은 `_cardFootHtml`이 `_isHistoryFixed(r.id)`로 그리는데(잠김=초록 칩·미잠금=노란 버튼), **다른 기기가 올린 봉인본을 `_syncFixedArchives`가 내려받아 `_saveFixedArchives`로 캐시·manifest에 넣어도 열린 기록보관함을 다시 안 그려서**, 방금 잠긴 기록이 여전히 노란 '잠금' 버튼으로 남았음 → 누르면 `fixHistoryRecord`의 `_isHistoryFixed` 가드에 걸려 "이미 잠긴 기록이에요". (IDB에만 있고 메모리/localStorage manifest에 아직 안 올라온 봉인본도 드로어 첫 렌더에서 같은 증상.) **수정 2곳**: ①`_syncFixedArchives`가 동기화 전후 **잠긴 recordId 집합을 비교(`_beforeFixedIds`)해 바뀌면 `_refreshHistoryLockSurfaces()`** 호출(열린 드로어면 드로어만 다시 그림). ②`openHistDrawer`가 드로어를 연 뒤 **백그라운드로 `_ensureFixedArchives()` 하이드레이트 후 잠긴 집합이 바뀌었으면 `_refreshHistDrawer()`**(IDB-only 봉인본 커버). **표시·상태동기화 전용·계산 전혀 무관**(computeShares 등 안 건드림)·봉인 무결성(sha256/guard)·`_saveFixedArchives`·`_enforceFixedHistory` 불변 → test **276 통과**(불변). 헤드리스(잠금 전 노란 버튼·미잠금 / 캐시에 봉인본 주입 후 `_isHistoryFixed` true·초록 잠김 칩·노란 버튼 사라짐 / 두 함수에 새로고침 배선·부팅 콘솔0).
+
+> **[버그·표시·UX] 설정 '내 계좌' 입력칸 이중 테두리 제거 + 필드 간 이동 시 포커스 끊김 수정(v8.111)**
 
 > **[버그·표시·UX] 설정 '내 계좌' 입력칸 이중 테두리 제거 + 필드 간 이동 시 포커스 끊김 수정(v8.111)**: 사용자 — ①예금주 칸에 테두리가 두 겹(이중테두리) ②탭했을 때 금융기관·계좌번호·예금주로 이동해야 하는데 바로 저장됨. **①이중 테두리(v6.76 `.pay-inp`와 동일 유형)**: 전역 `input:focus-visible{outline:2px solid blue;offset:2px}`(96줄)가 `.set-inp` 자체 `:focus{border-color:blue}`(843줄)와 겹쳐 파란 선이 두 겹으로 보였음. `.set-inp`가 opt-out 목록(99줄)에 빠져 있던 것 → `.set-inp:focus-visible{outline:none}` 추가(자체 border만). **②포커스 끊김**: `updateMyAccount`가 필드 blur(onchange)마다 `_refreshSetDrawer()`로 드로어 입력칸을 통째 다시 그려, 다음 칸을 탭한 포커스가 파괴됨(키보드 닫힘·탭 유실) → `_refreshSetDrawer()` 호출 제거(계좌 복사 버튼은 공유 화면이라 `renderAll`이 갱신·드로어엔 계좌값 조건부 요소 없음, 안전). **표시·상호작용 전용·계산 전혀 무관**(computeShares 등 안 건드림) → test **276 통과**(불변). 헤드리스(`.set-inp` 포커스 시 box-shadow/outline 없음·자체 border만 / updateMyAccount 소스에 `_refreshSetDrawer` 없음 / 세 칸 순차 입력 후 전부 값 보존·콘솔0).
 

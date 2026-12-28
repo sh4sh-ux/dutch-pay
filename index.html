@@ -2067,8 +2067,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.111';
-const BUILD_TIME='2026-12-22 10:00';
+const APP_VERSION='v8.112';
+const BUILD_TIME='2026-12-28 10:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -3441,6 +3441,9 @@ function openHistDrawer(){
   _historySearch='';
   const si=document.getElementById('histDrSinp');if(si){si.value='';_chkClear(si);}
   _refreshHistDrawer();
+  // 봉인본이 아직 메모리/로컬 manifest에 안 올라왔으면(IDB에만 존재) 잠긴 기록이 노란 '잠금' 버튼으로 보일 수 있다
+  // → 백그라운드로 하이드레이트 후 잠긴 recordId 집합이 바뀌었으면 드로어를 다시 그린다 (v8.112)
+  Promise.resolve().then(async()=>{try{const b=new Set(loadFixedArchives().map(x=>String(x.recordId)));await _ensureFixedArchives();const a=new Set(loadFixedArchives().map(x=>String(x.recordId)));if(_histDrawerOpen&&(a.size!==b.size||[...a].some(id=>!b.has(id))))_refreshHistDrawer();}catch(e){}});
   const dr=document.getElementById('histDr');
   document.getElementById('histBackdrop')?.classList.add('open');
   dr.style.transform='';
@@ -6820,6 +6823,7 @@ async function _syncFixedArchives(token){
   const requestTimeout=8000;
   const uploadTimeout=15000;
   let candidates=[];try{candidates=[...await _ensureFixedArchives()];}catch(e){}
+  const _beforeFixedIds=new Set(loadFixedArchives().map(x=>String(x.recordId))); // 동기화 전 잠긴 recordId 집합(변화 감지→열린 기록보관함 새로고침, v8.112)
   const [remoteDeleted,manifest]=await Promise.all([
     _dbxDownload(token,dbxFixedDeletedFile(),requestTimeout),
     _dbxDownload(token,dbxFixedFile(),requestTimeout)
@@ -6876,6 +6880,9 @@ async function _syncFixedArchives(token){
   // 과거엔 여기서 throw해 hSyncDropbox 전체가 빨간 '동기화 실패'로 고착됐다. 못 올린 건 다음 동기화에 재시도.
   if(!okDel||!okMan||pending>0)console.warn('[dutchpay] 잠금 원본 '+pending+'건 다음 동기화에 이어서 업로드(요청 분산)');
   try{await _verifyAndRepairFixedHistory();}catch(e){}
+  // 다른 기기가 올린 봉인본을 받아 잠긴 기록이 새로 생기면, 열려 있는 기록보관함 카드가 아직 노란 '잠금'
+  // 버튼이라 눌러도 "이미 잠긴 기록"이 뜬다 → 잠긴 recordId 집합이 바뀌었으면 표면을 새로고침한다 (v8.112)
+  try{const _afterIds=new Set(merged.map(x=>String(x.recordId)));if(_afterIds.size!==_beforeFixedIds.size||[..._afterIds].some(id=>!_beforeFixedIds.has(id)))_refreshHistoryLockSurfaces();}catch(e){}
   return merged;
 }
 async function hSyncDropbox(uploadOnly=false){
