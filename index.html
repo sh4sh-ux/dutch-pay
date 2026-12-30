@@ -132,6 +132,8 @@ svg{display:block;flex-shrink:0;}
   .mob-item-row.sel{background:var(--fill2);}
   .mob-item-dot{width:6px;height:6px;border-radius:50%;background:var(--sep2);flex-shrink:0;}
   .mob-item-row.sel .mob-item-dot{background:var(--blue);}
+  .mob-item-ic{width:24px;height:24px;border-radius:50%;background:var(--blue-bg);color:var(--blue-txt);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .mob-item-row.sel .mob-item-ic{background:var(--blue);color:#fff;}
   .mob-item-info{flex:1;min-width:0;}
   .mob-item-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mob-item-meta{font-size:11px;color:var(--label3);margin-top:2px;}
@@ -227,6 +229,8 @@ svg{display:block;flex-shrink:0;}
 .item-row:hover,.item-row.sel{background:var(--fill);}
 .item-dot{width:6px;height:6px;border-radius:50%;background:var(--sep2);flex-shrink:0;}
 .item-row.sel .item-dot{background:var(--blue);}
+.item-ic{width:26px;height:26px;border-radius:50%;background:var(--blue-bg);color:var(--blue-txt);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.item-row.sel .item-ic{background:var(--blue);color:#fff;}
 .item-info{flex:1;min-width:0;}
 /* 차수(지출) 순서 변경 모드 (C안) */
 .ilist-reorder-btn{border:1px solid var(--sep);background:var(--card);color:var(--label2);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;line-height:1.2;}
@@ -420,6 +424,7 @@ svg{display:block;flex-shrink:0;}
 .txn-sdiff.neg{color:var(--red);}
 .txn-amt.done-clr{color:var(--green);}
 .txn-amt.neg-clr{color:var(--red);}
+.txn-amt.txn-mine{color:var(--blue);}
 .txn-item{border-bottom:1px solid var(--sep);}
 .txn-item:last-child{border-bottom:none;}
 .pm-card .txn-row{border-bottom:none;}
@@ -2071,8 +2076,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.114';
-const BUILD_TIME='2026-12-30 10:00';
+const APP_VERSION='v8.115';
+const BUILD_TIME='2026-12-30 11:30';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -4144,7 +4149,8 @@ function _txnRowsHtml(txns){
   const multi=groups.length>1; // 수취인 그룹이 2개 이상일 때만 색상 구분선 표시 (구분할 대상이 있을 때만) (v5.73)
   return groups.map((group,gi)=>{
     const cls=group.isOwner?'txn-div-owner':'txn-div-other';
-    const rows=group.txns.map(t=>`<div class="txn-row"><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><span class="txn-amt">${fmt(t.amt)}원</span></div>`).join('');
+    const _mineCls=(group.isOwner&&_myName)?' txn-mine':''; // 내가 받을 금액은 파랑으로 구분 — 공유 이미지와 통일 (v8.115)
+    const rows=group.txns.map(t=>`<div class="txn-row"><div class="txn-people"><span class="txn-from">${e(t.from)}</span><span class="txn-arr">${svgArrow}</span><span class="txn-to">${e(t.to)}</span></div><span class="txn-amt${_mineCls}">${fmt(t.amt)}원</span></div>`).join('');
     return`${(multi&&gi>0)?`<div class="txn-group-div ${cls}"></div>`:''}${rows}`;  // 첫 그룹(내 수취) 위 선은 생략 — 그룹 사이 구분선만(v8.70)
   }).join('');
 }
@@ -4573,7 +4579,7 @@ function _itemRowHtml(it,p,handler){
   const info=`<div class="${p}-info"><div class="${p}-name">${e(it.name)||'(이름 없음)'}</div><div class="${p}-meta">${e(it.payer)||'결제자 미정'}${_pt?' · '+e(_pt):''} · ${it.members.length}명</div></div>`;
   const amt=`<div class="${p}-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div>`;
   if(_reorderMode)return `<div class="${p}-row reorder" data-item-id="${it.id}"><span class="drag-handle" aria-label="끌어서 순서 변경">${svgDrag}</span>${info}${amt}</div>`;
-  return `<div class="${p}-row${it.id===selectedId?' sel':''}" onclick="${handler}(${it.id})"><div class="${p}-dot"></div>${info}${amt}</div>`;
+  return `<div class="${p}-row${it.id===selectedId?' sel':''}" onclick="${handler}(${it.id})"><div class="${p}-ic">${getIconSvg(it)}</div>${info}${amt}</div>`;
 }
 function _updateReorderBtns(){
   const b=document.getElementById('dReorderBtn');
@@ -4821,7 +4827,7 @@ function renderMobileBody(){
   let html=`<div class="mob-section" style="margin-bottom:12px;padding:12px 16px;">${_dpHtml(settleDateStart,"updateMeetingDate(this.value)")}</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">참여자</span>${people.length>=2?`<span class="sec-hint-drag">끌어서 순서 변경</span>`:''}</div><div class="mob-pin-wrap"><div class="mob-pin-row"><input id="mPInp" placeholder="홍길동, 홍길순, 아무개"/><button class="mob-add-btn" onclick="mFlush()">추가</button></div><div class="mob-hint">쉼표(,)로 구분하면 여러 명을 한 번에 추가할 수 있어요</div></div>`;
   if(people.length){html+=`<div class="mob-pills" id="mPills">${people.map(_pillHtml).join('')}</div>`;}else{html+=`<div class="mob-empty-pills">이름을 입력하세요</div>`;}
   html+=_recallChipsHtml();
-  html+=`</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">지출</span>${items.length>=2?`<button type="button" class="ilist-reorder-btn${_reorderMode?' on':''}" onclick="toggleReorderMode()">${_reorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div id="mItemRows">${items.length?items.map(it=>`<div class="mob-item-row${it.id===selectedId?' sel':''}" onclick="selectItemMob(${it.id})"><div class="mob-item-dot"></div><div class="mob-item-info"><div class="mob-item-name">${e(it.name)||'(이름 없음)'}</div><div class="mob-item-meta">${e(it.payer)||'결제자 미정'}${_payTimeStr(it)?' · '+e(_payTimeStr(it)):''} · ${it.members.length}명</div></div><div class="mob-item-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div></div>`).join(''):'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>'}</div><div class="mob-add-item-row" onclick="addItem()"><div class="mob-add-ic" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><span class="mob-add-txt">지출 추가</span></div><button class="mob-reset-btn" onclick="resetCurrentSettlement()">↺ 이번 정산 초기화</button></div>`;
+  html+=`</div><div class="mob-section"><div class="mob-section-hd"><span class="mob-section-title">지출</span>${items.length>=2?`<button type="button" class="ilist-reorder-btn${_reorderMode?' on':''}" onclick="toggleReorderMode()">${_reorderMode?'✓ 완료':'⇅ 순서'}</button>`:''}</div><div id="mItemRows">${items.length?items.map(it=>`<div class="mob-item-row${it.id===selectedId?' sel':''}" onclick="selectItemMob(${it.id})"><div class="mob-item-ic">${getIconSvg(it)}</div><div class="mob-item-info"><div class="mob-item-name">${e(it.name)||'(이름 없음)'}</div><div class="mob-item-meta">${e(it.payer)||'결제자 미정'}${_payTimeStr(it)?' · '+e(_payTimeStr(it)):''} · ${it.members.length}명</div></div><div class="mob-item-amt${+it.amount<0?' amt-neg':''}">${it.amount?fmt(+it.amount)+'원':'-'}</div></div>`).join(''):'<div class="ilist-empty-hint">아직 지출이 없어요<span>아래 <b>＋ 지출 추가</b>를 눌러 시작하세요</span></div>'}</div><div class="mob-add-item-row" onclick="addItem()"><div class="mob-add-ic" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><span class="mob-add-txt">지출 추가</span></div><button class="mob-reset-btn" onclick="resetCurrentSettlement()">↺ 이번 정산 초기화</button></div>`;
   el.innerHTML=html;mSetupInput();updateTotals();_updateMobFab();
   {const mp=document.getElementById('mPills');if(mp)_bindPillDrag(mp);}
   if(_reorderMode)refreshMobItems();
