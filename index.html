@@ -261,6 +261,10 @@ svg{display:block;flex-shrink:0;}
 /* 공유(정산) 헤더 '저장' 표시: 기록보관함 헤더 '● 방금 동기화'와 1:1 동일 위치 — 둘 다 top 28px(eyebrow 줄, 버튼 높이와 무관한 고정값)로 어느 기기·글꼴에서도 일치 (v8.49). 12px·weight 400·line-height normal, right 34+스크롤바 보정 */
 .r-saved-chip{position:absolute;top:28px;right:calc(34px + var(--dr-sbw,0px));font-size:12px;font-weight:400;color:var(--green);white-space:nowrap;}
 .r-saved-chip.changed{color:var(--txn-amber);}/* 저장 후 변경됨 — 아직 저장 안 됨 (v8.97) */
+/* 지출 편집 중 자동 저장됐음을 잠깐 알리는 플래시 (v8.113) — body에 붙어 renderAll에도 안 지워짐 */
+.saved-flash{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:4000;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;padding:7px 15px;border-radius:999px;box-shadow:0 5px 16px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;}
+.saved-flash.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media(prefers-reduced-motion:reduce){.saved-flash{transition:opacity .2s ease;}.saved-flash.show{transform:translateX(-50%) translateY(0);}}
 .right-body{flex:1;padding:24px 32px;overflow-y:auto;}
 .right-body::-webkit-scrollbar{width:3px;}
 .right-body::-webkit-scrollbar-thumb{background:var(--sep2);border-radius:2px;}
@@ -2067,8 +2071,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.111';
-const BUILD_TIME='2026-12-22 10:00';
+const APP_VERSION='v8.113';
+const BUILD_TIME='2026-12-30 09:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -2752,12 +2756,24 @@ function _storageErrorMessage(e,what){return _isQuotaError(e)?`브라우저 저�
 // 인라인 영수증만 IndexedDB로 이동하며 기록·백업 자체는 절대 지우지 않는다.
 function _reclaimStorage(){let freed=false;try{if(_evictInlineReceipts())freed=true;}catch(e){}return freed;}
 function saveState(){
-  try{syncCurrentToGroup();_persistMainState();_scheduleSyncToDropbox();}
+  try{syncCurrentToGroup();_persistMainState();_scheduleSyncToDropbox();_flashSaved();}
   catch(e){
     // 저장 공간 부족 — 인라인 이미지·오래된 백업을 정리하고 한 번 재시도 (v5.61)
-    if(_reclaimStorage()){try{syncCurrentToGroup();_persistMainState();_scheduleSyncToDropbox();return;}catch(e2){}}
+    if(_reclaimStorage()){try{syncCurrentToGroup();_persistMainState();_scheduleSyncToDropbox();_flashSaved();return;}catch(e2){}}
     toast(_storageErrorMessage(e,'데이터 저장'),{type:'error'});
   }
+}
+// 지출 편집 중일 때만 "✓ 자동 저장됨"을 잠깐 띄움 (v8.113) — 수정이 즉시 반영·저장됐음을 알려 불안을 없앰.
+// body에 1개만 두고(renderAll이 지우지 않음) 호출마다 타이머 리셋(연타·타이핑 디바운스에도 1회만).
+let _savedFlashEl=null,_savedFlashT=null;
+function _flashSaved(){
+  const sheetOpen=document.getElementById('mSheet')?.classList.contains('open');
+  const deskEdit=selectedId!=null&&!!document.getElementById('dRBody')?.querySelector('.expense-editor-card');
+  if(!sheetOpen&&!deskEdit)return; // 편집기가 열려 있을 때만
+  if(!_savedFlashEl){_savedFlashEl=document.createElement('div');_savedFlashEl.className='saved-flash';_savedFlashEl.setAttribute('role','status');_savedFlashEl.textContent='✓ 자동 저장됨';document.body.appendChild(_savedFlashEl);}
+  _savedFlashEl.classList.add('show');
+  clearTimeout(_savedFlashT);
+  _savedFlashT=setTimeout(()=>{_savedFlashEl&&_savedFlashEl.classList.remove('show');},1400);
 }
 function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw){const id=_newGroupId();groups=[{id,name:'모임명 또는 참여자',nameAuto:true,createdAt:new Date().toISOString(),data:_emptyGroupData()}];currentGroupId=id;loadGroupData(groups[0]);return;}const d=JSON.parse(raw);if((d.version===2||d.version===3)&&Array.isArray(d.groups)&&d.groups.length){groups=d.groups;deletedGroups=d.deletedGroups||{};currentGroupId=d.currentGroupId||groups[0].id;const g=getCurrentGroup()||groups[0];currentGroupId=g.id;loadGroupData(g);groups.forEach(g=>{_syncSnapshots[g.id]=JSON.stringify(g.data);});if(!localStorage.getItem('dutchpay_couple')){for(const grp of groups){const c=(grp.data?.couples||[])[0];if(c?.length){_coupleNames=c;localStorage.setItem('dutchpay_couple',JSON.stringify(c));break;}}}}else{const id=_newGroupId();const v1People=Array.isArray(d.people)?d.people:[];groups=[{id,name:v1People.length?_autoGroupName(v1People):'모임명 또는 참여자',nameAuto:true,createdAt:new Date().toISOString(),data:{people:v1People,items:Array.isArray(d.items)?d.items:[],idc:typeof d.idc==='number'?d.idc:0,settleDateStart:d.settleDateStart||_todayYMD(),settleDateEnd:d.settleDateEnd!==undefined?d.settleDateEnd:null,itemSort:'default',itemSearch:''}}];currentGroupId=id;loadGroupData(groups[0]);}}catch(e){const id=_newGroupId();groups=[{id,name:'모임명 또는 참여자',nameAuto:true,createdAt:new Date().toISOString(),data:_emptyGroupData()}];currentGroupId=id;loadGroupData(groups[0]);}}
 
@@ -3441,6 +3457,9 @@ function openHistDrawer(){
   _historySearch='';
   const si=document.getElementById('histDrSinp');if(si){si.value='';_chkClear(si);}
   _refreshHistDrawer();
+  // 봉인본이 아직 메모리/로컬 manifest에 안 올라왔으면(IDB에만 존재) 잠긴 기록이 노란 '잠금' 버튼으로 보일 수 있다
+  // → 백그라운드로 하이드레이트 후 잠긴 recordId 집합이 바뀌었으면 드로어를 다시 그린다 (v8.112)
+  Promise.resolve().then(async()=>{try{const b=new Set(loadFixedArchives().map(x=>String(x.recordId)));await _ensureFixedArchives();const a=new Set(loadFixedArchives().map(x=>String(x.recordId)));if(_histDrawerOpen&&(a.size!==b.size||[...a].some(id=>!b.has(id))))_refreshHistDrawer();}catch(e){}});
   const dr=document.getElementById('histDr');
   document.getElementById('histBackdrop')?.classList.add('open');
   dr.style.transform='';
@@ -4687,8 +4706,8 @@ function updateTotals(){const t=items.reduce((s,it)=>s+(+it.amount||0),0);const 
     if(_ss==='none'){el.style.display='none';return;}
     const changed=_ss==='changed';el.style.display=disp;
     el.classList.toggle('changed',changed);
-    el.textContent=changed?'● 저장 안 됨 · 변경됨':'✓ 기록에 저장됨';
-    el.title=changed?'저장한 뒤 내용이 바뀌었어요 — 다시 저장하면 반영돼요':'지금 내용이 기록 보관함에 저장돼 있어요 (기기 내 로컬)';
+    el.textContent=changed?'● 기록보관함 저장 전':'✓ 기록보관함 저장됨';
+    el.title=changed?'편집 내용은 자동 저장돼 있어요. 이건 "기록 보관함"에 따로 보관하기 전이라는 뜻이에요 — 📌 저장을 누르면 보관돼요':'지금 내용이 기록 보관함에 보관돼 있어요 (기기 내 로컬)';
   });}
 
 // 공유 버튼은 렌더 후 스크롤 영역 밖(.right-foot)으로 옮긴다.
@@ -6820,6 +6839,7 @@ async function _syncFixedArchives(token){
   const requestTimeout=8000;
   const uploadTimeout=15000;
   let candidates=[];try{candidates=[...await _ensureFixedArchives()];}catch(e){}
+  const _beforeFixedIds=new Set(loadFixedArchives().map(x=>String(x.recordId))); // 동기화 전 잠긴 recordId 집합(변화 감지→열린 기록보관함 새로고침, v8.112)
   const [remoteDeleted,manifest]=await Promise.all([
     _dbxDownload(token,dbxFixedDeletedFile(),requestTimeout),
     _dbxDownload(token,dbxFixedFile(),requestTimeout)
@@ -6876,6 +6896,9 @@ async function _syncFixedArchives(token){
   // 과거엔 여기서 throw해 hSyncDropbox 전체가 빨간 '동기화 실패'로 고착됐다. 못 올린 건 다음 동기화에 재시도.
   if(!okDel||!okMan||pending>0)console.warn('[dutchpay] 잠금 원본 '+pending+'건 다음 동기화에 이어서 업로드(요청 분산)');
   try{await _verifyAndRepairFixedHistory();}catch(e){}
+  // 다른 기기가 올린 봉인본을 받아 잠긴 기록이 새로 생기면, 열려 있는 기록보관함 카드가 아직 노란 '잠금'
+  // 버튼이라 눌러도 "이미 잠긴 기록"이 뜬다 → 잠긴 recordId 집합이 바뀌었으면 표면을 새로고침한다 (v8.112)
+  try{const _afterIds=new Set(merged.map(x=>String(x.recordId)));if(_afterIds.size!==_beforeFixedIds.size||[..._afterIds].some(id=>!_beforeFixedIds.has(id)))_refreshHistoryLockSurfaces();}catch(e){}
   return merged;
 }
 async function hSyncDropbox(uploadOnly=false){
