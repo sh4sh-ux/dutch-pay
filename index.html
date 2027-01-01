@@ -355,6 +355,14 @@ svg{display:block;flex-shrink:0;}
 .rcpt-sum-fill:active{opacity:.7;}
 .del-btn{width:100%;border:1px solid var(--sep2);border-radius:var(--rs);padding:10px;font-size:13px;color:var(--red);background:transparent;margin-top:8px;transition:background .12s;display:flex;align-items:center;justify-content:center;gap:6px;}
 .del-btn:hover{background:var(--red-bg);}
+.dup-btn{width:100%;border:1px solid var(--sep2);border-radius:var(--rs);padding:10px;font-size:13px;color:var(--label2);background:transparent;margin-top:8px;transition:background .12s;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit;}
+.dup-btn:hover{background:var(--fill);}
+.dup-btn svg{width:15px;height:15px;}
+.mem-lbl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.mem-bulk{display:inline-flex;gap:6px;flex-shrink:0;}
+.mem-bulk-btn{border:1px solid var(--sep2);background:var(--card);color:var(--label2);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s;}
+.mem-bulk-btn:hover{background:var(--fill);}
+.settle-copy-btn .acct-copy-val{color:var(--label3);}
 .confirm-btn{width:100%;border:none;border-radius:var(--rs);padding:12px;font-size:14px;font-weight:600;background:var(--label);color:var(--bg);margin-top:16px;cursor:pointer;transition:opacity .12s;}
 .confirm-btn:hover{opacity:.85;}
 
@@ -1838,7 +1846,8 @@ svg{display:block;flex-shrink:0;}
 .expense-editor-grid .treat-toggle{min-height:42px;background:var(--card);}
 .expense-editor-grid .treat-toggle.on{background:#FFF8EE;}
 .expense-editor-grid .editor-receipt{min-height:104px;resize:vertical;font-size:12px;line-height:1.6;font-family:inherit;}
-.expense-editor-actions{max-width:920px;margin-top:14px;}
+.expense-editor-actions{max-width:920px;margin-top:14px;display:flex;gap:10px;}
+.expense-editor-actions .dup-btn,.expense-editor-actions .del-btn{flex:1;margin-top:0;width:auto;}
 
 @media(max-width:1100px) and (min-width:701px){
   .desktop-shell{padding-left:18px;padding-right:18px;}
@@ -2079,8 +2088,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.116';
-const BUILD_TIME='2027-01-01 10:00';
+const APP_VERSION='v8.117';
+const BUILD_TIME='2027-01-01 12:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
@@ -3182,6 +3191,13 @@ function goToInput(){_checkAutoDelete();if(_histDrawerOpen)closeHistDrawer();dTa
 
 function removeItem(id){const idx=items.findIndex(it=>it.id===id);if(idx<0)return;const name=items[idx].name||'(이름 없음)';const snap={item:items[idx],idx};items=items.filter(it=>it.id!==id);if(selectedId===id)selectedId=null;closeSheet();renderAll();toast(`'${name}' 삭제됨`,{action:()=>{items.splice(snap.idx,0,snap.item);renderAll();},actionLabel:'되돌리기'});}
 
+// 지출 1건 복제 — 같은 참여자·결제자·영수증의 비슷한 지출을 반복 입력할 때(복사 후 수정) (v8.117)
+function duplicateItem(id){const idx=items.findIndex(i=>i.id===id);if(idx<0)return;idc++;const copy=JSON.parse(JSON.stringify(items[idx]));copy.id=idc;items.splice(idx+1,0,copy);selectedId=idc;_justAddedId=null;saveState();renderAll();const isMobile=window.matchMedia('(max-width:700px)').matches;if(isMobile){openSheet(idc);}toast('지출을 복제했어요',{type:'success'});}
+
+// 참여자 일괄 포함/제외 — 참여자 많은 지출에서 칩을 하나씩 안 눌러도 됨 (v8.117). members=[]는 computeShares에서 '전원'으로 폴백되므로 '전체 제외'는 선택을 비워 몇 명만 다시 고르는 용도.
+function _setAllMembers(id,on){const it=items.find(i=>i.id===id);if(!it)return;if(_justAddedId===id)_justAddedId=null;it.members=on?people.slice():[];it.watchers=[];if(it.rounderOverride&&!it.members.includes(it.rounderOverride))it.rounderOverride=null;saveState();renderAll();const sheet=document.getElementById('mSheet');if(sheet&&sheet.classList.contains('open'))renderSheetBody(id);}
+function _bulkMemHtml(id){if(people.length<2)return'';const it=items.find(i=>i.id===id);if(!it)return'';const allIn=people.every(p=>it.members.includes(p))&&!(it.watchers||[]).length;return `<span class="mem-bulk">${allIn?'':`<button type="button" class="mem-bulk-btn" onclick="_setAllMembers(${id},true)">전체 포함</button>`}<button type="button" class="mem-bulk-btn" onclick="_setAllMembers(${id},false)">전체 제외</button></span>`;}
+
 function _syncShellNav(t){document.querySelectorAll('[data-dutch-nav]').forEach(el=>el.classList.toggle('on',el.dataset.dutchNav===t));}
 // 데스크탑 rail만 토글 — 오른쪽 패널 내용에 맞춰 rail 활성을 바꿀 때(미리보기 등) 모바일 탭까지 바뀌지 않게 (v8.43)
 function _syncRailNav(t){document.querySelectorAll('.app-rail-btn[data-dutch-nav]').forEach(el=>el.classList.toggle('on',el.dataset.dutchNav===t));}
@@ -3203,7 +3219,7 @@ function refreshMobItems(){const el=document.getElementById('mItemRows');if(!el)
 
 function openSheet(id){const sheet=document.getElementById('mSheet');const overlay=document.getElementById('mOverlay');const it=items.find(i=>i.id===id);document.getElementById('mSheetTitle').textContent=(it&&it.name)?it.name:'새 지출';renderSheetBody(id);overlay.classList.add('open');requestAnimationFrame(()=>sheet.classList.add('open'));}
 function closeSheet(){if(_ufTimer)_flushUpdateField();_checkAutoDelete();renderItemLists();refreshMobItems();document.getElementById('mSheet').classList.remove('open');document.getElementById('mOverlay').classList.remove('open');_updateMobFab();}
-function renderSheetBody(id){const it=items.find(i=>i.id===id);if(!it)return;const opts=people.map(p=>`<option value="${e(p)}"${it.payer===p?' selected':''}>${e(p)}</option>`).join('');const memOpts=(it.members.length?it.members:people);const rounderOpts='<option value="">자동 (결제자 우선)</option>'+memOpts.map(p=>`<option value="${ea(p)}"${it.rounderOverride===p?' selected':''}>${e(p)}</option>`).join('');document.getElementById('mSheetBody').innerHTML=`<div class="field-g"><label class="field-lbl" for="sfname">지출 이름</label><input class="field-inp" id="sfname" placeholder="예: 저녁식사" value="${ea(it.name)}" oninput="updateField(${id},'name',this.value)"/></div><div class="field-g"><label class="field-lbl" for="sfamt_${id}">금액</label><div class="amt-wrap"><button type="button" class="amt-sign-btn${(+it.amount<0)?' on':''}" aria-label="금액 부호 변경" onclick="toggleAmtSign(${id})">−</button><input class="field-inp" id="sfamt_${id}" type="text" inputmode="numeric" placeholder="0" value="${fmtAmt(it.amount)}" onkeydown="handleAmtKeydown(event)" oninput="handleAmtInput(${id},this)"/><span class="amt-unit">원</span></div></div><div class="field-g"><label class="field-lbl" for="sfpayer_${id}">결제자</label><select id="sfpayer_${id}" class="field-sel" onchange="updateField(${id},'payer',this.value)">${opts}</select></div><div class="field-g"><div class="field-lbl">참여자 <span style="font-size:10px;font-weight:400;text-transform:none;color:var(--label3)">· 포함 → 깍두기 → 제외</span></div><div class="chips">${people.map(p=>{const isIn=it.members.includes(p);const isW=(it.watchers||[]).includes(p);return `<button class="chip${isIn?' on':''}${isW?' watch':''}" onclick="toggleMember(${id},${ja(p)},this)">${e(p)}${isW?'<span class="chip-watch-lbl"> 깍두기</span>':''}</button>`;}).join('')}</div></div><button class="treat-toggle${it.isTreat?' on':''}" aria-pressed="${it.isTreat}" style="margin-top:8px" onclick="toggleTreat(${id})">${it.isTreat?'🎉 한턱 설정됨 — 더치페이 계산 제외':'🎉 한턱 설정하기'}</button><div class="field-g" style="margin-top:8px"><label class="field-lbl">영수증 상세 <span style="font-size:10px;font-weight:400;color:var(--label3)">품목명 | 수량 | 단가 | 금액</span></label><textarea class="field-inp" style="height:88px;resize:vertical;font-size:12px;line-height:1.6;font-family:inherit" placeholder="곱창구이(250g) | 2 | 24,000 | 48,000" oninput="updateField(${id},'receiptText',this.value)">${e(it.receiptText||'')}</textarea></div><div class="alc-host" data-alc-host="${id}" style="display:contents">${_receiptDerivedHtml(it)}</div><div class="field-g" style="margin-top:8px"><label class="field-lbl">영수증 사진 <span style="font-size:10px;font-weight:400;color:var(--label3)">사진 첨부 또는 링크</span></label><div class="rcpt-attach-row"><input class="field-inp rcpt-url-inp" type="url" inputmode="url" placeholder="https:// 이미지 링크 (선택)" value="${(_isDataUrl(it.receiptUrl)||_isIdbRef(it.receiptUrl))?'':ea(it.receiptUrl||'')}" oninput="updateField(${id},'receiptUrl',this.value)"/><button type="button" class="rcpt-attach-btn" onclick="pickReceiptPhoto(${id})">📷 사진</button></div>${it.receiptUrl?`<div class="rcpt-attach-state"><button type="button" class="rcpt-attach-view" onclick="openReceiptViewer(${id},event)">${(_isDataUrl(it.receiptUrl)||_isIdbRef(it.receiptUrl))?'📎 사진 첨부됨':'🔗 링크 있음'} · 미리보기</button><button type="button" class="rcpt-attach-del" onclick="removeReceipt(${id})">삭제</button></div>`:''}</div>${_advEditorHtml(it)}<button class="confirm-btn" onclick="closeSheet()">확인</button><button class="del-btn" onclick="removeItem(${id})">${svgTrash} 지출 삭제</button><div style="height:20px"></div>`;}
+function renderSheetBody(id){const it=items.find(i=>i.id===id);if(!it)return;const opts=people.map(p=>`<option value="${e(p)}"${it.payer===p?' selected':''}>${e(p)}</option>`).join('');const memOpts=(it.members.length?it.members:people);const rounderOpts='<option value="">자동 (결제자 우선)</option>'+memOpts.map(p=>`<option value="${ea(p)}"${it.rounderOverride===p?' selected':''}>${e(p)}</option>`).join('');document.getElementById('mSheetBody').innerHTML=`<div class="field-g"><label class="field-lbl" for="sfname">지출 이름</label><input class="field-inp" id="sfname" placeholder="예: 저녁식사" value="${ea(it.name)}" oninput="updateField(${id},'name',this.value)"/></div><div class="field-g"><label class="field-lbl" for="sfamt_${id}">금액</label><div class="amt-wrap"><button type="button" class="amt-sign-btn${(+it.amount<0)?' on':''}" aria-label="금액 부호 변경" onclick="toggleAmtSign(${id})">−</button><input class="field-inp" id="sfamt_${id}" type="text" inputmode="text" placeholder="0" value="${fmtAmt(it.amount)}" onkeydown="handleAmtKeydown(event)" oninput="handleAmtInput(${id},this)" onblur="handleAmtBlur(${id},this)"/><span class="amt-unit">원</span></div></div><div class="field-g"><label class="field-lbl" for="sfpayer_${id}">결제자</label><select id="sfpayer_${id}" class="field-sel" onchange="updateField(${id},'payer',this.value)">${opts}</select></div><div class="field-g"><div class="field-lbl mem-lbl-row"><span>참여자 <span style="font-size:10px;font-weight:400;text-transform:none;color:var(--label3)">· 포함 → 깍두기 → 제외</span></span>${_bulkMemHtml(id)}</div><div class="chips">${people.map(p=>{const isIn=it.members.includes(p);const isW=(it.watchers||[]).includes(p);return `<button class="chip${isIn?' on':''}${isW?' watch':''}" onclick="toggleMember(${id},${ja(p)},this)">${e(p)}${isW?'<span class="chip-watch-lbl"> 깍두기</span>':''}</button>`;}).join('')}</div></div><button class="treat-toggle${it.isTreat?' on':''}" aria-pressed="${it.isTreat}" style="margin-top:8px" onclick="toggleTreat(${id})">${it.isTreat?'🎉 한턱 설정됨 — 더치페이 계산 제외':'🎉 한턱 설정하기'}</button><div class="field-g" style="margin-top:8px"><label class="field-lbl">영수증 상세 <span style="font-size:10px;font-weight:400;color:var(--label3)">품목명 | 수량 | 단가 | 금액</span></label><textarea class="field-inp" style="height:88px;resize:vertical;font-size:12px;line-height:1.6;font-family:inherit" placeholder="곱창구이(250g) | 2 | 24,000 | 48,000" oninput="updateField(${id},'receiptText',this.value)">${e(it.receiptText||'')}</textarea></div><div class="alc-host" data-alc-host="${id}" style="display:contents">${_receiptDerivedHtml(it)}</div><div class="field-g" style="margin-top:8px"><label class="field-lbl">영수증 사진 <span style="font-size:10px;font-weight:400;color:var(--label3)">사진 첨부 또는 링크</span></label><div class="rcpt-attach-row"><input class="field-inp rcpt-url-inp" type="url" inputmode="url" placeholder="https:// 이미지 링크 (선택)" value="${(_isDataUrl(it.receiptUrl)||_isIdbRef(it.receiptUrl))?'':ea(it.receiptUrl||'')}" oninput="updateField(${id},'receiptUrl',this.value)"/><button type="button" class="rcpt-attach-btn" onclick="pickReceiptPhoto(${id})">📷 사진</button></div>${it.receiptUrl?`<div class="rcpt-attach-state"><button type="button" class="rcpt-attach-view" onclick="openReceiptViewer(${id},event)">${(_isDataUrl(it.receiptUrl)||_isIdbRef(it.receiptUrl))?'📎 사진 첨부됨':'🔗 링크 있음'} · 미리보기</button><button type="button" class="rcpt-attach-del" onclick="removeReceipt(${id})">삭제</button></div>`:''}</div>${_advEditorHtml(it)}<button class="confirm-btn" onclick="closeSheet()">확인</button><button class="dup-btn" onclick="duplicateItem(${id})">${svgCopy} 지출 복제</button><button class="del-btn" onclick="removeItem(${id})">${svgTrash} 지출 삭제</button><div style="height:20px"></div>`;}
 
 function dSetTab(t){_checkAutoDelete();if(_histDrawerOpen)closeHistDrawer();dTab=t;['input','result','settle','history','payment'].forEach(n=>{const el=document.getElementById('dT'+cap(n));if(el)el.className='tab'+(n===t?' on':'');});_syncShellNav(t);renderDesktopRight();}
 function mSetTab(t){_checkAutoDelete();if(_histDrawerOpen)closeHistDrawer();mTab=t;['input','result','settle','history','payment'].forEach(n=>{const el=document.getElementById('mT'+cap(n));if(el)el.className='mob-tab'+(n===t?' on':'');});_syncShellNav(t);renderMobileBody();_updateMobFab();}
@@ -3397,6 +3413,24 @@ function updateMyName(val){
   _ownerUnlocked=!!localStorage.getItem('dutchpay_owner_unlocked')||_isOwnerName(_myName);
   toast(_myName?`내 이름이 "${_myName}"으로 설정됐어요${(!wasUnlocked&&_ownerUnlocked)?' · 소유자 기능 잠금 해제됨':''}`:'내 이름 설정이 해제됐어요',{type:'success'});
   renderAll();_refreshSetDrawer();
+}
+// 정산 결과를 텍스트로 — 단톡방에 이미지 대신 글로 붙여넣기 (v8.117). 순수 함수(전역 기준)·test 가능
+function _settleText(){
+  const P=people,total=items.filter(it=>!it.isTreat).reduce((s,it)=>s+(+it.amount||0),0);
+  const f=(iso)=>iso?iso.slice(2).replace(/-/g,'.'):'';
+  const dt=settleDateStart?((settleDateEnd&&settleDateEnd!==settleDateStart)?(f(settleDateStart)+'~'+f(settleDateEnd)):f(settleDateStart)):'';
+  const {paid,owes}=computeShares();const txns=calcTxns(paid,owes);
+  const L=[];L.push('💰 더치페이'+(dt?' · '+dt:''));L.push('총 '+fmt(total)+'원 · '+P.length+'명');
+  if(txns.length){L.push('');L.push('[송금]');_groupTxnsByRecipient(txns,_myName).forEach(g=>{g.txns.forEach(t=>L.push(t.from+' → '+t.to+' '+fmt(t.amt)+'원'));});}
+  const ppl=P.slice();if(_myName&&ppl.includes(_myName)){ppl.splice(ppl.indexOf(_myName),1);ppl.unshift(_myName);}
+  if(ppl.length){L.push('');L.push('[1인당]');ppl.forEach(p=>L.push(p+' '+fmt(owes[p]||0)+'원'));}
+  return L.join('\n');
+}
+function copySettleResult(){
+  if(!items.filter(it=>+it.amount!==0).length){toast('정산할 지출이 없어요',{type:'info'});return;}
+  const txt=_settleText();const done=()=>toast('정산 결과가 복사됐어요 · 붙여넣기 하세요',{type:'success',duration:3000});
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>_fallbackCopy(txt,done));}else _fallbackCopy(txt,done);}
+  catch(e){_fallbackCopy(txt,done);}
 }
 // 내 계좌 3필드 입력 (v8.107) — 금융기관/계좌번호/예금주, 공유 화면 '내 계좌 복사'로 3줄 복사. 계산·잠금 무관
 function _hasMyAccount(){return !!(_acctBank||_acctNumber||_acctHolder);}
@@ -4763,14 +4797,14 @@ function renderEditor(id,eyeId,titleId,subId,bodyId){
         </div>
         <div class="field-g">
           <label class="field-lbl" for="famt_${id}">금액</label>
-          <div class="amt-wrap"><button type="button" class="amt-sign-btn${(+it.amount<0)?' on':''}" aria-label="금액 부호 변경" onclick="toggleAmtSign(${id})">−</button><input class="field-inp" id="famt_${id}" type="text" inputmode="numeric" placeholder="0" value="${fmtAmt(it.amount)}" onkeydown="handleAmtKeydown(event)" oninput="handleAmtInput(${id},this)"/><span class="amt-unit">원</span></div>
+          <div class="amt-wrap"><button type="button" class="amt-sign-btn${(+it.amount<0)?' on':''}" aria-label="금액 부호 변경" onclick="toggleAmtSign(${id})">−</button><input class="field-inp" id="famt_${id}" type="text" inputmode="text" placeholder="0" value="${fmtAmt(it.amount)}" onkeydown="handleAmtKeydown(event)" oninput="handleAmtInput(${id},this)" onblur="handleAmtBlur(${id},this)"/><span class="amt-unit">원</span></div>
         </div>
         <div class="field-g">
           <label class="field-lbl" for="fpayer_${id}">결제자</label>
           <select id="fpayer_${id}" class="field-sel" onchange="updateField(${id},'payer',this.value)">${opts}</select>
         </div>
         <div class="field-g editor-span-2">
-          <div class="field-lbl">참여자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">포함 → 깍두기 → 제외</span></div>
+          <div class="field-lbl mem-lbl-row"><span>참여자 <span style="font-size:11px;font-weight:400;text-transform:none;color:var(--label3)">포함 → 깍두기 → 제외</span></span>${_bulkMemHtml(id)}</div>
           <div class="chips">${people.map(p=>{const isIn=it.members.includes(p);const isW=(it.watchers||[]).includes(p);return `<button class="chip${isIn?' on':''}${isW?' watch':''}" onclick="toggleMember(${id},${ja(p)},this)">${e(p)}${isW?'<span class="chip-watch-lbl"> 깍두기</span>':''}</button>`;}).join('')}</div>
         </div>
         <div class="field-g">
@@ -4793,7 +4827,7 @@ function renderEditor(id,eyeId,titleId,subId,bodyId){
         ${_advEditorHtml(it)}
       </div>
     </section>
-    <div class="expense-editor-actions"><button class="del-btn" onclick="removeItem(${id})">${svgTrash} 지출 삭제</button></div>`;
+    <div class="expense-editor-actions"><button class="dup-btn" onclick="duplicateItem(${id})">${svgCopy} 지출 복제</button><button class="del-btn" onclick="removeItem(${id})">${svgTrash} 지출 삭제</button></div>`;
 }
 
 function renderMobileBody(){
@@ -5457,9 +5491,15 @@ function jsa(s){return JSON.stringify(String(s==null?'':s)).slice(1,-1).replace(
 function ja(s){return JSON.stringify(String(s)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmtAmt(v){if(v===''||v===null||v===undefined)return '';const n=+v;return isNaN(n)||n===0?'':n.toLocaleString('ko-KR');}
 
-function handleAmtKeydown(e){if(e.key==='Enter'){if((e.target.id||'').indexOf('famt_')===0){/* 데스크탑 금액칸에서 Enter → 현재 반영 후 바로 다음 지출 추가(연속 입력) (v8.114) */e.preventDefault();if(_ufTimer)_flushUpdateField();addItem();}return;}if(['Backspace','Delete','Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;if((e.ctrlKey||e.metaKey)&&['a','c','v','x','z'].includes(e.key.toLowerCase()))return;if(/^\d$/.test(e.key))return;if(e.key==='-'){const el=e.target,start=el.selectionStart;if(start===0&&!el.value.startsWith('-'))return;}e.preventDefault();}
+function handleAmtKeydown(e){if(e.key==='Enter'){if((e.target.id||'').indexOf('famt_')===0){/* 데스크탑 금액칸에서 Enter → 현재 반영 후 바로 다음 지출 추가(연속 입력) (v8.114) */e.preventDefault();if(e.target.dataset)e.target.dataset.expr='';if(_ufTimer)_flushUpdateField();addItem();}return;}if(['Backspace','Delete','Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;if((e.ctrlKey||e.metaKey)&&['a','c','v','x','z'].includes(e.key.toLowerCase()))return;if(/^\d$/.test(e.key))return;if(e.key==='+'||e.key==='-')return;/* 계산식 연산자 허용 — 12000+3000 같은 빠른 합산 (v8.117) */e.preventDefault();}
 
-function handleAmtInput(id,el){const posFromEnd=el.value.length-el.selectionStart;const sign=el.value.trim().startsWith('-')?-1:1;const raw=el.value.replace(/[^0-9]/g,'');let num='';if(raw!==''){num=parseInt(raw,10)*sign;}el.value=num===''?'':(num<0?'-'+Math.abs(num).toLocaleString('ko-KR'):num.toLocaleString('ko-KR'));const newPos=Math.max(0,el.value.length-posFromEnd);el.setSelectionRange(newPos,newPos);updateField(id,'amount',num);}
+// 금액 계산식 평가 — "12000+3000"→15000, "20000-5000"→15000. 연산자(맨앞 부호 제외)가 없으면 null(일반 숫자 경로). 순수 함수·test 가능 (v8.117)
+function _evalAmtExpr(str){const s=String(str==null?'':str).replace(/,/g,'').replace(/\s/g,'');if(!/[+\-]/.test(s.slice(1)))return null;const m=s.match(/[+-]?\d+/g);if(!m)return null;return m.reduce((a,t)=>a+(parseInt(t,10)||0),0);}
+
+function handleAmtInput(id,el){const expr=_evalAmtExpr(el.value);if(expr!==null){/* 계산식 입력 중: 합계를 저장하되 입력칸은 친 식 그대로 유지(커서 보존), blur에 콤마 정리 (v8.117) */const posFromEnd=el.value.length-el.selectionStart;const clean=el.value.replace(/[^0-9+\-]/g,'');if(clean!==el.value)el.value=clean;const newPos=Math.max(0,el.value.length-posFromEnd);try{el.setSelectionRange(newPos,newPos);}catch(_e){}if(el.dataset)el.dataset.expr='1';updateField(id,'amount',expr);return;}if(el.dataset)el.dataset.expr='';const posFromEnd=el.value.length-el.selectionStart;const sign=el.value.trim().startsWith('-')?-1:1;const raw=el.value.replace(/[^0-9]/g,'');let num='';if(raw!==''){num=parseInt(raw,10)*sign;}el.value=num===''?'':(num<0?'-'+Math.abs(num).toLocaleString('ko-KR'):num.toLocaleString('ko-KR'));const newPos=Math.max(0,el.value.length-posFromEnd);el.setSelectionRange(newPos,newPos);updateField(id,'amount',num);}
+
+// 금액칸 포커스 아웃 시 계산식을 합계로 정리 (v8.117)
+function handleAmtBlur(id,el){if(!el.dataset||!el.dataset.expr)return;const sum=_evalAmtExpr(el.value);const v=(sum===null)?(parseInt(el.value.replace(/[^0-9\-]/g,''),10)||0):sum;el.dataset.expr='';el.value=fmtAmt(v);updateField(id,'amount',v);}
 
 function toggleAmtSign(id){const it=items.find(i=>i.id===id);if(!it)return;const cur=+it.amount||0;if(cur===0)return;it.amount=-cur;saveState();renderAll();const sheet=document.getElementById('mSheet');if(sheet&&sheet.classList.contains('open'))renderSheetBody(id);}
 
@@ -7292,8 +7332,9 @@ function _shareBtnsHtml(savedBadge){
   const rc=items.filter(it=>+it.amount!==0&&getReceiptSrc(it)).length;
   const detail=`<button class="share-save-btn share-save-btn-alt" onclick="saveFullDetailToDropbox()" title="전체 매장과 품목 상세를 Dropbox에 저장">${svgShare} 상세 이미지</button>`;
   const acct=_acctCopyBtnHtml();
-  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${acct}${savedBadge}</div>`;
-  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${acct}${savedBadge}</div>`;
+  const txtCopy=`<button type="button" class="acct-copy-btn settle-copy-btn" onclick="copySettleResult()"><span class="acct-copy-ic">📋</span><span class="acct-copy-txt">결과 텍스트 복사</span><span class="acct-copy-val">송금·1인당 금액을 글로</span></button>`;
+  if(!rc)return `<div class="share-actions"><div class="share-btn-row"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button>${detail}</div>${txtCopy}${acct}${savedBadge}</div>`;
+  return `<div class="share-actions"><div class="share-btn-row three"><button class="share-save-btn" onclick="shareSettleImage()">${svgShare} 정산 이미지</button><button class="share-save-btn share-save-btn-alt" onclick="shareReceiptsImages()">${svgShare} 영수증 ${rc}장</button>${detail}</div>${txtCopy}${acct}${savedBadge}</div>`;
 }
 // 첨부 영수증 사진들을 공유용 File 배열로 수집 (idb/data→blob, http→fetch best-effort)
 async function _gatherReceiptFiles(){
