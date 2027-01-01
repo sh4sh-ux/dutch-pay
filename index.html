@@ -1199,6 +1199,9 @@ svg{display:block;flex-shrink:0;}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rc-edit-btn{border-color:#4a548f;background:#2a2f52;}}
 :root[data-theme="dark"] .rc-edit-btn{border-color:#4a548f;background:#2a2f52;}
 .rc-fix-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#665000;border:1px solid #e1b72f;background:#fff3a6;border-radius:8px;font-weight:700;padding:6px 8px;cursor:pointer;white-space:nowrap;}
+/* 다크 가드 — 노란 '잠금' 버튼이 다크에서 밝게 튀던 것(v8.116, v8.102 패턴). 형제 버튼(이미지·수정·삭제)과 톤 통일 */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rc-fix-btn{color:#f0cf5a;border-color:#5a4a1a;background:#342b10;}}
+:root[data-theme="dark"] .rc-fix-btn{color:#f0cf5a;border-color:#5a4a1a;background:#342b10;}
 .rc-fix-btn:hover{opacity:.8;}
 .rc-fix-btn.fixed{color:var(--green-txt);border:1px solid #aadcbb;background:var(--green-bg);cursor:pointer;}
 #histDr:not([data-owner="1"]) .rc-fix-btn{display:none;}/* 잠금(봉인)은 소유자 전용 — 친구 기록보관함에선 숨김. _cardFootHtml 출력은 불변(v8.66) */
@@ -2076,8 +2079,8 @@ svg{display:block;flex-shrink:0;}
 <script src="./category-icons-3.js"></script>
 <script src="./category-icons-4.js"></script>
 <script>
-const APP_VERSION='v8.115';
-const BUILD_TIME='2026-12-30 11:30';
+const APP_VERSION='v8.116';
+const BUILD_TIME='2027-01-01 10:00';
 window.diag=()=>{const r={version:APP_VERSION,build:BUILD_TIME,groupCards:document.querySelectorAll('.group-card').length,groupActs:document.querySelectorAll('.group-card-acts').length,sw:navigator.serviceWorker.controller?.scriptURL?.split('/').pop()||'none'};console.table(r);caches.keys().then(k=>console.log('caches:',k));return r;};
 
 let people=[],items=[],idc=0,selectedId=null;
