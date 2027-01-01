@@ -1765,6 +1765,24 @@ suite('TC43: 내 계좌 3줄 복사 _myAccountText [v8.107]', () => {
   test('전부 비면 빈 문자열', () => { expect(T('','','')).toBe(''); });
 });
 
+suite('TC44: 금액 계산식 _evalAmtExpr + 정산 텍스트 _settleText [v8.117]', () => {
+  const E=(s)=>APP._evalAmtExpr(s);
+  test('12000+3000 → 15000', () => expect(E('12000+3000')).toBe(15000));
+  test('콤마 포함 12,000+3,000 → 15000', () => expect(E('12,000+3,000')).toBe(15000));
+  test('20000-5000 → 15000', () => expect(E('20000-5000')).toBe(15000));
+  test('여러 항 10000+5000+2000 → 17000', () => expect(E('10000+5000+2000')).toBe(17000));
+  test('연산자 없으면 null(일반 숫자 경로)', () => expect(E('12000')).toBe(null));
+  test('맨 앞 음수만이면 null(식 아님·부호 토글로 처리)', () => expect(E('-5000')).toBe(null));
+  test('빈 문자열 → null', () => expect(E('')).toBe(null));
+  // _settleText: A(나)·B·C 3명이 30,000을 A가 결제 → 각 10,000, B·C가 A에게 송금
+  APP.__test.setMyName('A'); setup(['A','B','C'],[{name:'저녁',amount:30000,payer:'A',members:['A','B','C']}]);
+  const txt=APP._settleText();
+  APP.__test.setMyName('');
+  test('_settleText 총액·인원 줄', () => expect(txt.includes('총 30,000원 · 3명')).toBe(true));
+  test('_settleText 송금 내역(B→A·C→A)', () => expect(txt.includes('B → A 10,000원')&&txt.includes('C → A 10,000원')).toBe(true));
+  test('_settleText 1인당 섹션', () => expect(txt.includes('[1인당]')&&txt.includes('A 10,000원')).toBe(true));
+});
+
 suite('TC34: 검색 요약 쓴금액 3버킷 _histSpendBreakdown [v8.53]', () => {
   const B=(recs,search)=>APP._histSpendBreakdown(recs,'조상현',search);
   // 사용자 예시: 11,000 결제, 친구 몫 6,000이나 내가 1,000 퉁 → 친구 실부담 5,000 / 나 6,000
